@@ -31,30 +31,19 @@ body[data-theme=void] ::selection { background:#a82d4466; }
 body[data-theme=void] .pairing-code strong { font-family:"Cascadia Code",Consolas,monospace; font-weight:400; letter-spacing:.34em; }
 body[data-theme=void] .pairing-card { background:#0b090d99; border:1px solid var(--soft-border); }
 body[data-theme=void] .home-actions .dashboard-action { background:#0b090d99; }
-body[data-theme=void] .rail-button { position:relative; }
-body[data-theme=void] .rail-button::before {
-  content:""; position:absolute; left:0; top:50%; width:2px; height:16px;
-  background:var(--accent); transform:translateY(-50%) scaleY(0);
-}
-body[data-theme=void] .rail-button[aria-pressed=true]::before { transform:translateY(-50%) scaleY(1); }
 body[data-theme=void] .standby-content button:hover { border-color:var(--accent); }
 
 /* The dot sphere */
 .orb { display:block; width:clamp(96px,19vh,168px); aspect-ratio:1; margin:0 auto 6px; pointer-events:none; }
 .standby-content .orb { width:min(240px,42vh); margin-bottom:18px; }
-@media (max-height:660px) { .welcome-panel .orb { display:none; } }
 
 /* Soft motion. Transforms stay off tree rows and tabs so drag and drop stays exact. */
-.home-actions .dashboard-action,
-.rail-button::before,
 .pairing-card {
   transition:transform .28s cubic-bezier(.2,.8,.2,1), border-color .28s, background-color .28s, box-shadow .28s;
 }
 .home-actions .dashboard-action > span:last-child { transition:transform .28s cubic-bezier(.2,.8,.2,1), color .28s; }
-.home-actions .dashboard-action:hover { transform:translateY(-2px); box-shadow:0 12px 28px -18px var(--accent); }
 .home-actions .dashboard-action:hover > span:last-child { transform:translateX(3px); color:var(--accent); }
-.home-actions .dashboard-action:active { transform:translateY(0) scale(.99); }
-.tree-row, .tab, .rail-button, .menu-row, .theme-option { transition:background-color .18s, color .18s, border-color .18s, opacity .18s; }
+.tree-row, .tab, .menu-row, .theme-option { transition:background-color .18s, color .18s, border-color .18s, opacity .18s; }
 
 .status-light.connected, .bottom-bullet.connected { animation:breathe 3.2s ease-in-out infinite; }
 .context-menu:not([hidden]), .insert-menu:not([hidden]) { animation:rise .18s cubic-bezier(.2,.8,.2,1); }

@@ -7,12 +7,16 @@
   <title>RoGoal</title>
 </head>
 <body data-theme="void">
+<div id="boot" class="boot" hidden aria-hidden="true">
+  <div class="boot-half boot-top"></div><div class="boot-half boot-bottom"></div>
+  <div class="boot-core"><canvas></canvas><p id="bootLine"></p><small>click to skip</small></div>
+</div>
 <div id="app">
   <div class="window-titlebar" aria-label="Application title bar">
     <div class="window-titlebar-content"><img class="window-app-icon" src="/RoGoal.png" alt="" width="15" height="15" /><span class="window-app-name">RoGoal</span><span class="window-title-divider">/</span><span id="windowWorkspace">Local workspace</span></div>
   </div>
   <header class="app-header">
-    <div class="brand-lockup"><span class="brand-name">RoGoal</span><span class="brand-divider"></span><span class="brand-workspace" id="headerPlace">Workspace</span></div>
+    <div class="brand-lockup"><canvas class="mini-orb" id="miniOrb" aria-hidden="true"></canvas><span class="brand-name">RoGoal</span><span class="brand-divider"></span><span class="brand-workspace" id="headerPlace">Workspace</span></div>
     <div class="header-actions">
       <button class="header-status" id="sessionToggle" aria-haspopup="true" aria-expanded="false" title="Session details"><span class="status-light" id="statusLight"></span><span id="connectionState">Waiting for Studio</span><span data-icon="chevron-down"></span></button>
       <button class="header-button" id="layoutToggle" title="Workspace layout" aria-label="Workspace layout" aria-haspopup="dialog" aria-expanded="false">Layout</button>
@@ -69,7 +73,8 @@
       <div class="tabs" id="tabs" role="tablist" aria-label="Open scripts" hidden><span class="tabs-placeholder">No scripts open</span></div>
       <section class="welcome-panel" id="welcome" aria-label="Workspace overview">
         <div class="dashboard-content">
-          <canvas class="orb" id="homeOrb" aria-hidden="true"></canvas>
+          <div class="globe-stage" aria-hidden="true"><i></i><i></i><canvas class="orb" id="homeOrb"></canvas></div>
+          <div class="butler" id="butlerLine"></div>
           <h1 id="welcomeTitle">Connect to Roblox Studio</h1>
           <p id="welcomeDescription">Type this code into the RoGoal plugin and we can start.</p>
           <div class="pairing-card" id="pairingCard">
@@ -132,6 +137,7 @@
     <div class="layout-segments"><button id="layoutVertical" aria-pressed="true"><span data-icon="split"></span>Side by side</button><button id="layoutHorizontal" aria-pressed="false"><span data-icon="split-horizontal"></span>Stacked</button></div>
     <p class="layout-description">Open a script first, then split it into two synchronized views. Each has its own cursor and scroll.</p>
     <div class="appearance-divider"></div><label class="appearance-field"><span>Reduce animations</span><input id="reduceMotionSetting" type="checkbox" /></label>
+    <label class="appearance-field"><span>Opening animation</span><input id="bootSetting" type="checkbox" checked /></label>
     <button class="layout-reset" id="resetLayout"><span data-icon="refresh"></span>Reset workspace layout</button>
   </div>
   <div class="floating-panel context-menu" id="contextMenu" role="menu" hidden></div>

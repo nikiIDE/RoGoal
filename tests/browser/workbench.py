@@ -53,7 +53,7 @@ def test_workbench(page):
     page.locator('#quickOpenSearch').fill('Main')
     assert page.locator('.quick-result').count() == 2
     page.locator('.quick-result').first.click()
-    assert page.locator('#quickOpenDialog').is_hidden()
+    page.locator('#quickOpenDialog').wait_for(state='hidden')
     assert page.locator('.tab.active').get_attribute('data-id') in ('s1','s2')
 
     # Keyboard clipboard is an instance operation, not text sent to Monaco.

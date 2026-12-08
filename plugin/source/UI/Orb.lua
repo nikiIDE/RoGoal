@@ -1,6 +1,6 @@
 --!strict
 
--- Small sphere of dots. Tweens move the numbers, Heartbeat paints them.
+-- Globe of dots with two orbit rings: real 3D math, painted with tiny Frames.
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -9,59 +9,83 @@ local Theme = require(script.Parent.Theme)
 
 export type Mood = "idle" | "busy" | "linked"
 
-type Dot = {frame: Frame, x: number, y: number, z: number, fromX: number, fromY: number, rank: number}
+type Point = {frame: Frame, x: number, y: number, z: number, fromX: number, fromY: number, rank: number}
+type Satellite = {frame: Frame, angle: number, radius: number, lean: number, speed: number, tail: number}
 
-local DOT_COUNT = 130
+local GLOBE_DOTS = 170
+local RING_DOTS = 30
 local FRAME_TIME = 1 / 30
+local CAMERA = 4
+local REACH = 0.34
+local RINGS = {
+	{radius = 1.28, lean = 1.15, speed = 0.6},
+	{radius = 1.36, lean = -0.55, speed = -0.4},
+}
 local MOODS: {[string]: {Energy: number, Heat: number, Spin: number}} = {
-	idle = {Energy = 0, Heat = 0.1, Spin = 0.2},
-	busy = {Energy = 1, Heat = 0.8, Spin = 1.3},
-	linked = {Energy = 0.15, Heat = 0.45, Spin = 0.32},
+	idle = {Energy = 0, Heat = 0.12, Spin = 0.22},
+	busy = {Energy = 1, Heat = 0.85, Spin = 1.3},
+	linked = {Energy = 0.15, Heat = 0.5, Spin = 0.34},
 }
 
 local Orb = {}
 
-local function buildDots(parent: Frame): {Dot}
-	local dots: {Dot} = table.create(DOT_COUNT)
+local function newDot(parent: Instance): Frame
+	local frame = Instance.new("Frame")
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BorderSizePixel = 0
+	frame.BackgroundTransparency = 1
+	frame.Parent = parent
+	return frame
+end
+
+local function buildGlobe(parent: Frame): {Point}
+	local points: {Point} = {}
 	local random = Random.new(7)
-	for index = 0, DOT_COUNT - 1 do
-		local y = 1 - (index / (DOT_COUNT - 1)) * 2
+	for index = 0, GLOBE_DOTS - 1 do
+		local y = 1 - (index / (GLOBE_DOTS - 1)) * 2
 		local radius = math.sqrt(1 - y * y)
 		local theta = index * math.pi * (3 - math.sqrt(5))
-
-		local frame = Instance.new("Frame")
-		frame.AnchorPoint = Vector2.new(0.5, 0.5)
-		frame.BorderSizePixel = 0
-		frame.BackgroundColor3 = Theme.Text
-		frame.BackgroundTransparency = 1
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(1, 0)
-		corner.Parent = frame
-		frame.Parent = parent
-
-		table.insert(dots, {
-			frame = frame,
+		table.insert(points, {
+			frame = newDot(parent),
 			x = math.cos(theta) * radius,
 			y = y,
 			z = math.sin(theta) * radius,
 			fromX = random:NextNumber(-1.6, 1.6),
 			fromY = random:NextNumber(-1.6, 1.6),
-			rank = (index * 37 % DOT_COUNT) / DOT_COUNT,
+			rank = (index * 37 % GLOBE_DOTS) / GLOBE_DOTS,
 		})
 	end
-	return dots
+	return points
+end
+
+local function buildRings(parent: Frame): {Satellite}
+	local satellites: {Satellite} = {}
+	for _, ring in RINGS do
+		for index = 0, RING_DOTS - 1 do
+			table.insert(satellites, {
+				frame = newDot(parent),
+				angle = index / RING_DOTS * math.pi * 2,
+				radius = ring.radius,
+				lean = ring.lean,
+				speed = ring.speed,
+				tail = (index % 10) / 10, -- three comet-like tails
+			})
+		end
+	end
+	return satellites
 end
 
 function Orb.new(parent: Instance, diameter: number, isShown: () -> boolean)
 	local frame = Instance.new("Frame")
 	frame.Name = "Orb"
 	frame.BackgroundTransparency = 1
-	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Position = UDim2.fromScale(0.5, 0)
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Size = UDim2.fromOffset(diameter, diameter)
 	frame.Parent = parent
 
-	local dots = buildDots(frame)
+	local globe = buildGlobe(frame)
+	local satellites = buildRings(frame)
 	local values: {[string]: NumberValue} = {}
 	for _, name in {"Energy", "Heat", "Spin", "Form"} do
 		values[name] = Instance.new("NumberValue")
@@ -72,6 +96,8 @@ function Orb.new(parent: Instance, diameter: number, isShown: () -> boolean)
 	local clock = 0
 	local pending = 0
 	local stillKey = ""
+	local look = Vector2.zero
+	local lookGoal = Vector2.zero
 
 	local function isStill(): boolean
 		return Theme.ReduceMotion == true or Theme.AnimationsEnabled == false
@@ -94,31 +120,82 @@ function Orb.new(parent: Instance, diameter: number, isShown: () -> boolean)
 
 	local function paint(energy: number, form: number)
 		local heat = values.Heat.Value
-		local cos, sin = math.cos(angle), math.sin(angle)
-		for index, dot in dots do
-			local x = dot.x * cos - dot.z * sin
-			local z = dot.x * sin + dot.z * cos
-			local reach = 0.46 * (1 + math.sin(clock * 2.6 + index) * (0.012 + energy * 0.12))
-			local depth = (z + 1) / 2
-			local size = if depth > 0.6 then 2 else 1
+		local cos, sin = math.cos(angle + look.X), math.sin(angle + look.X)
+		local tilt = 0.3 + look.Y
+		local tiltCos, tiltSin = math.cos(tilt), math.sin(tilt)
+		local scan = math.sin(clock * 0.9) -- red band sweeping pole to pole
 
-			local item = dot.frame
-			item.Position = UDim2.fromScale(
-				0.5 + (dot.fromX + (x - dot.fromX) * form) * reach,
-				0.5 + (dot.fromY + (dot.y - dot.fromY) * form) * reach
+		local function place(item: Frame, x: number, y: number, z: number, alpha: number, color: Color3, base: number)
+			local ty = y * tiltCos - z * tiltSin
+			local tz = y * tiltSin + z * tiltCos
+			local scale = CAMERA / (CAMERA - tz)
+			local depth = math.clamp((tz + 1.4) / 2.8, 0, 1)
+			local side = math.max(1, math.round(base * scale))
+			item.Position = UDim2.fromScale(0.5 + x * REACH * scale, 0.5 + ty * REACH * scale)
+			item.Size = UDim2.fromOffset(side, side)
+			item.BackgroundColor3 = color
+			item.BackgroundTransparency = 1 - math.clamp(alpha * (0.15 + depth), 0, 1) * form
+		end
+
+		for index, point in globe do
+			local swell = 1 + math.sin(clock * 2.6 + index) * (0.012 + energy * 0.12)
+			local x = (point.x * cos - point.z * sin) * swell
+			local z = (point.x * sin + point.z * cos) * swell
+			local y = point.y * swell
+			local lit = point.rank < heat * 0.4 or math.abs(point.y - scan) < 0.08
+			place(
+				point.frame,
+				point.fromX + (x - point.fromX) * form,
+				point.fromY + (y - point.fromY) * form,
+				z * form,
+				0.8,
+				if lit then Theme.Accent else Theme.Text,
+				1.4
 			)
-			item.Size = UDim2.fromOffset(size, size)
-			item.BackgroundColor3 = if dot.rank < heat * 0.5 then Theme.Accent else Theme.Text
-			item.BackgroundTransparency = 1 - (0.12 + depth * 0.75) * form
+		end
+
+		for _, satellite in satellites do
+			local turn = satellite.angle + clock * satellite.speed * (1 + energy * 2)
+			local x = math.cos(turn) * satellite.radius * form
+			local flat = math.sin(turn) * satellite.radius * form
+			place(
+				satellite.frame,
+				x,
+				flat * math.sin(satellite.lean) * 0.55,
+				flat * math.cos(satellite.lean),
+				0.1 + satellite.tail * 0.9,
+				Theme.Accent,
+				1.5
+			)
 		end
 	end
 
-	applyMood(0)
-	if isStill() then
-		values.Form.Value = 1
-	else
-		tween("Form", 1, 1.4)
+	local orb = {Frame = frame}
+
+	function orb.Assemble()
+		if isStill() then
+			values.Form.Value = 1
+			return
+		end
+		values.Form.Value = 0
+		tween("Form", 1, 1.5)
 	end
+
+	-- x, y in -0.5..0.5; the globe turns toward the pointer
+	function orb.Look(x: number, y: number)
+		lookGoal = Vector2.new(x * 1.2, y * 0.8)
+	end
+
+	function orb.SetMood(nextMood: Mood)
+		if nextMood == mood then
+			return
+		end
+		mood = nextMood
+		applyMood(if isStill() then 0 else 0.9)
+	end
+
+	applyMood(0)
+	orb.Assemble()
 
 	local connection = RunService.Heartbeat:Connect(function(delta: number)
 		pending += delta
@@ -133,6 +210,7 @@ function Orb.new(parent: Instance, diameter: number, isShown: () -> boolean)
 			local key = mood .. Theme.ActivePreset
 			if key ~= stillKey then
 				stillKey = key
+				look = Vector2.zero
 				applyMood(0)
 				paint(0, 1)
 			end
@@ -140,21 +218,11 @@ function Orb.new(parent: Instance, diameter: number, isShown: () -> boolean)
 		end
 
 		stillKey = ""
-		values.Form.Value = math.max(values.Form.Value, 0.001)
 		clock += step
 		angle += step * values.Spin.Value
+		look = look:Lerp(lookGoal, math.min(1, step * 4))
 		paint(values.Energy.Value, values.Form.Value)
 	end)
-
-	local orb = {Frame = frame}
-
-	function orb.SetMood(nextMood: Mood)
-		if nextMood == mood then
-			return
-		end
-		mood = nextMood
-		applyMood(if isStill() then 0 else 0.9)
-	end
 
 	function orb.Destroy()
 		connection:Disconnect()

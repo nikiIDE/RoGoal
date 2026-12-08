@@ -103,12 +103,12 @@ def test_quick_open(page):
     assert page.locator('.quick-result.active').get_attribute('data-quick-index') == '1'
     assert page.locator('#quickOpenSearch').evaluate('(element)=>document.activeElement === element')
     page.keyboard.press('Enter')
-    assert page.locator('#quickOpenDialog').is_hidden()
+    page.locator('#quickOpenDialog').wait_for(state='hidden')
     assert page.locator('.tab.active .tab-label').inner_text() == 'Main'
     page.keyboard.press('Control+p')
     page.locator('#quickOpenSearch').fill('Main:12:4')
     page.keyboard.press('Enter')
-    assert page.locator('#quickOpenDialog').is_hidden()
+    page.locator('#quickOpenDialog').wait_for(state='hidden')
     assert page.evaluate('window.__editorSelection.startLineNumber') == 1  # Clamp short script
     assert page.evaluate('window.__editorSelection.startColumn') >= 1
 
@@ -119,7 +119,7 @@ def test_offline(page):
     assert page.locator('#explorerPane').is_hidden()
     assert page.locator('#placeSearchPanel').is_hidden()
     page.keyboard.press('Control+p')
-    assert page.locator('#quickOpenDialog').is_hidden()
+    page.locator('#quickOpenDialog').wait_for(state='hidden')
 
 
 def main():

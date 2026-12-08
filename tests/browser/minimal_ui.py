@@ -179,11 +179,26 @@ def test_standby_preserves_open_workspace(page):
     expect(code).to_contain_text('hello')
 
 
+def test_opening_sequence_gets_out_of_the_way(page):
+    mount_built(page, offline=True, preferences={'rogoal-boot': 'on'})
+    boot = page.locator('#boot')
+    expect(boot).to_be_visible()
+    boot.click()
+    expect(boot).to_have_count(0)
+    page.locator('#dashboardCompose').click()
+    expect(page.locator('#quickApplyDialog')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(page.locator('#quickApplyDialog')).to_be_hidden()
+    page.locator('#layoutToggle').click()
+    page.locator('#bootSetting').uncheck()
+    assert page.evaluate("localStorage.getItem('rogoal-boot')") == 'off'
+
+
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(**launch_options())
         try:
-            for test in (test_compact_chrome, test_theme_preference_migration, test_compact_split_and_layout, test_clamped_sidebar_resize, test_workspace_without_embedded_ai, test_standby_preserves_open_workspace):
+            for test in (test_compact_chrome, test_theme_preference_migration, test_compact_split_and_layout, test_clamped_sidebar_resize, test_workspace_without_embedded_ai, test_standby_preserves_open_workspace, test_opening_sequence_gets_out_of_the_way):
                 page = browser.new_page(viewport={'width': 1080, 'height': 700})
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))

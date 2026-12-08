@@ -1,7 +1,7 @@
 const IDLE_MS = 5 * 60 * 1000;
 const MESSAGE_MS = 8 * 1000;
 const MESSAGES = [
-  'Still here. Just keeping quiet.',
+  'Still here, and at your service.',
   'Everything is right where you left it.',
   'Take your time. The code can wait.',
 ];

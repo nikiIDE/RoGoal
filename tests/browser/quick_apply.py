@@ -78,7 +78,7 @@ def main():
               protocolVersion:2,organizationImport:true,projectExport:true,placeName:'Sample Place',placeKey:'100-200'}})""")
             page.locator('#openOrganization').click()
             assert page.locator('#organizationDialog').is_visible()
-            assert not page.locator('#quickApplyDialog').is_visible()
+            page.locator('#quickApplyDialog').wait_for(state='hidden')
             page.locator('#organizationText').fill('{"v":2,"items":[["ServerScriptService/Game","F"]]}')
             page.locator('#organizationPreview').click()
             page.wait_for_function('window.__quickCalls.some(item => item.organization === true)')

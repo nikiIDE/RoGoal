@@ -39,7 +39,7 @@ local function toggle()
 	local ok, err = xpcall(function()
 		local panel = widget
 		if not panel then
-			local info = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, true, 420, 390, 352, 300)
+			local info = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, true, 420, 540, 352, 300)
 			panel = pluginContext:CreateDockWidgetPluginGuiAsync(Product.WidgetId, info)
 			if not alive then
 				panel:Destroy()

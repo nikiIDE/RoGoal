@@ -1,7 +1,10 @@
 ## v0.7.0 - Void
 
 - Added the Void theme as the default for the desktop app and Studio plugin.
-- Added an animated dot sphere and softer transitions that respect reduce-motion.
+- Added a 3D dot globe with orbit rings and an opening sequence that can be skipped or disabled.
+- Redesigned the app layout with a floating dock, card panes and 3D open/close transitions.
+- Redesigned the Studio widget with digit cells and a folding connection panel.
+- All motion respects reduce-motion.
 - Rewrote interface copy in a warmer voice.
 - Fixed the plugin reporting its settings schema number instead of its release version.
 

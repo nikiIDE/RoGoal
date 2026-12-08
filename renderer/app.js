@@ -6,6 +6,9 @@ import './workspace.css';
 import './vendor/gsap.min.js';
 import './redesign.css';
 import './void.css';
+import './hud.css';
+import { playBoot } from './boot.mjs';
+import { mountButler, mountTilt } from './hud.mjs';
 import { mountOrb } from './ambience.mjs';
 import { mountStandby } from './standby.mjs';
 import { mountWorkspace } from './workspace-ui.mjs';
@@ -25,13 +28,22 @@ self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 const api = window.cursorBridge;
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const isStill = () => motion.matches || document.body.dataset.reduceMotion === 'true';
+// each pane swings in from its own side
+const ENTRANCES = {
+  explorerPane: { rotationY: -28, transformOrigin: '0% 50%' },
+  codePanel: { rotationX: 12, y: 22, transformOrigin: '50% 100%' },
+  secondaryPane: { rotationY: 26, transformOrigin: '100% 50%' },
+  welcome: { rotationX: -14, y: 24, transformOrigin: '50% 0%' },
+};
 function playMotion(element, distance = 8, stagger = 0) {
   if (!element || isStill()) return;
   const gsap = window.gsap;
   if (!gsap) return;
   gsap.killTweensOf(element);
-  gsap.fromTo(element, { opacity: 0, y: distance }, {
-    opacity: 1, y: 0, duration: .42, stagger, ease: 'power3.out', clearProps: 'opacity,transform',
+  const from = ENTRANCES[element.id] || { y: distance, rotationX: -18 };
+  gsap.fromTo(element, { opacity: 0, transformPerspective: 1200, ...from }, {
+    opacity: 1, x: 0, y: 0, rotationX: 0, rotationY: 0, duration: .55, stagger,
+    ease: 'expo.out', clearProps: 'opacity,transform',
   });
 }
 const animatedSurfaces = new MutationObserver(records => {
@@ -39,12 +51,19 @@ const animatedSurfaces = new MutationObserver(records => {
     if (attributeName === 'open' ? target.open : !target.hidden) playMotion(target);
   }
 });
-for (const surface of document.querySelectorAll('dialog:not(#standbyDialog), #welcome, #explorerPane, #codePanel, #secondaryPane, #layoutPanel, #themePanel, #sessionPanel')) {
+for (const surface of document.querySelectorAll('#welcome, #explorerPane, #codePanel, #secondaryPane')) {
   animatedSurfaces.observe(surface, { attributes: true, attributeFilter: ['open', 'hidden'] });
 }
-playMotion(document.querySelectorAll('.dashboard-content > :not(.orb):not([hidden]), .home-actions > button'), 14, .06);
-const homeOrb = mountOrb(document.getElementById('homeOrb'), isStill);
-const standbyOrb = mountOrb(document.getElementById('standbyOrb'), isStill);
+const orbs = [
+  mountOrb(document.getElementById('homeOrb'), isStill),
+  mountOrb(document.getElementById('standbyOrb'), isStill),
+  mountOrb(document.getElementById('miniOrb'), isStill, { count: 90, rings: false }),
+];
+const butler = mountButler(document.getElementById('butlerLine'), isStill);
+mountTilt(document.querySelectorAll('.home-actions .dashboard-action'), isStill);
+function revealWorkspace() {
+  playMotion(document.querySelectorAll('.app-header, .dashboard-content > :not([hidden]), .activity-rail .rail-button'), 18, .045);
+}
 const $ = (id) => document.getElementById(id);
 const nodes = new Map();
 const expanded = new Set();
@@ -1158,7 +1177,9 @@ function updateStatus(status) {
   $('tabs').hidden = !ready;
   $('codePanel').hidden = !ready || !selectedId;
   $('welcome').hidden = ready && !!selectedId;
-  homeOrb.setMood(ready ? 'linked' : connected || status.recovering ? 'busy' : 'idle');
+  const mood = ready ? 'linked' : connected || status.recovering ? 'busy' : 'idle';
+  for (const orb of orbs) orb.setMood(mood);
+  butler.say(mood);
   $('welcomeTitle').textContent = incompatiblePlugin ? 'Update your Studio plugin.' : status.recovering ? 'Reconnecting to Studio.' : ready ? 'Workspace'
     : connected ? 'Preparing your workspace.' : 'Connect to Roblox Studio';
   $('welcomeDescription').textContent = incompatiblePlugin
@@ -2610,7 +2631,14 @@ workspace = mountWorkspace({
   onSplitChange: () => renderTabs(),
 });
 const disposeStandby = mountStandby($('standbyDialog'), playMotion);
-window.addEventListener('pagehide', () => { homeOrb.dispose(); standbyOrb.dispose(); disposeStandby(); workspace?.dispose(); }, { once: true });
+window.addEventListener('pagehide', () => { orbs.forEach((orb) => orb.dispose()); disposeStandby(); workspace?.dispose(); }, { once: true });
+
+const bootEnabled = readPreference('rogoal-boot') !== 'off';
+$('bootSetting').checked = bootEnabled;
+$('bootSetting').addEventListener('change', (event) => savePreference('rogoal-boot', event.target.checked ? 'on' : 'off'));
+butler.say('idle');
+playBoot({ root: $('boot'), mountOrb, isStill, enabled: bootEnabled, onReveal: revealWorkspace });
+if (!bootEnabled) revealWorkspace();
 
 async function start() {
   if (!api) {setFooter('Launch RoGoal through the Windows application.');return;}

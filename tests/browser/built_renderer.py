@@ -54,7 +54,7 @@ def mount_built(page, *, offline=False, preferences=None):
         }, 15);
         return {status:'queued'};
       };
-    }""", preferences or {})
+    }""", {'rogoal-boot': 'off', **(preferences or {})})
     page.evaluate("""async ([source, workers]) => {
       for (const [name, content] of Object.entries(workers)) {
         const url = URL.createObjectURL(new Blob([content], {type:'text/javascript'}));

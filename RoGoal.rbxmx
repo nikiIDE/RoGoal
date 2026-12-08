@@ -98,7 +98,7 @@ local function toggle()
 	local ok, err = xpcall(function()
 		local panel = widget
 		if not panel then
-			local info = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, true, 420, 390, 352, 300)
+			local info = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Right, false, true, 420, 540, 352, 300)
 			panel = pluginContext:CreateDockWidgetPluginGuiAsync(Product.WidgetId, info)
 			if not alive then
 				panel:Destroy()
@@ -2046,6 +2046,352 @@ return ReferenceLayout
           <SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="RBXBCCC6AF276A75A33B9C70B21294ED95E">
+        <Properties>
+          <Content name="LinkedSource">
+            <null></null>
+          </Content>
+          <ProtectedString name="Source">--!strict
+
+-- Tween helpers that respect the user's motion settings.
+
+local TweenService = game:GetService("TweenService")
+
+local Theme = require(script.Parent.Theme)
+
+local Motion = {}
+
+local typing: {[TextLabel]: Tween} = setmetatable({}, {__mode = "k"}) :: any
+
+function Motion.Off(): boolean
+	return Theme.ReduceMotion == true or Theme.AnimationsEnabled == false
+end
+
+-- jumps straight to the goal when motion is off
+function Motion.Tween(
+	target: Instance,
+	duration: number,
+	goal: {[string]: any},
+	style: Enum.EasingStyle?,
+	direction: Enum.EasingDirection?,
+	delayTime: number?
+)
+	if Motion.Off() then
+		for property, value in goal do
+			(target :: any)[property] = value
+		end
+		return
+	end
+	local info = TweenInfo.new(
+		duration,
+		style or Enum.EasingStyle.Quint,
+		direction or Enum.EasingDirection.Out,
+		0,
+		false,
+		delayTime or 0
+	)
+	TweenService:Create(target, info, goal):Play()
+end
+
+-- typewriter w/o touching the layout: full text is set, graphemes are revealed
+function Motion.Type(target: TextLabel, value: string)
+	local running = typing[target]
+	if running then
+		running:Cancel()
+		typing[target] = nil
+	end
+	target.Text = value
+	if Motion.Off() or value == "" then
+		target.MaxVisibleGraphemes = -1
+		return
+	end
+	local total = utf8.len(value) or #value
+	target.MaxVisibleGraphemes = 0
+	local info = TweenInfo.new(math.min(total * 0.022, 0.9), Enum.EasingStyle.Linear)
+	local tween = TweenService:Create(target, info, {MaxVisibleGraphemes = total})
+	typing[target] = tween
+	tween:Play()
+end
+
+-- folds the deck to a lit seam, swaps its content, unfolds again
+function Motion.Fold(deck: GuiObject, seam: GuiObject, height: number, swap: () -&gt; ())
+	local previous = deck:GetAttribute("FoldToken")
+	local token = (if typeof(previous) == "number" then previous else 0) + 1
+	deck:SetAttribute("FoldToken", token)
+
+	local open = UDim2.new(1, 0, 0, height)
+	if Motion.Off() then
+		swap()
+		deck.Size = open
+		return
+	end
+
+	seam.BackgroundTransparency = 0
+	Motion.Tween(deck, 0.24, {Size = UDim2.new(1, 0, 0, 2)}, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+	task.delay(0.26, function()
+		if not deck.Parent or deck:GetAttribute("FoldToken") ~= token then
+			return
+		end
+		swap()
+		Motion.Tween(deck, 0.46, {Size = open}, Enum.EasingStyle.Back)
+		Motion.Tween(seam, 0.5, {BackgroundTransparency = 1}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0.3)
+	end)
+end
+
+return Motion
+</ProtectedString>
+          <string name="ScriptGuid">{BF177759-733A-515D-A84D-8C1B3CE7FC4A}</string>
+          <BinaryString name="AttributesSerialize"></BinaryString>
+          <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+          <bool name="DefinesCapabilities">false</bool>
+          <string name="Name">Motion</string>
+          <BinaryString name="SerializedOverrides"></BinaryString>
+          <int64 name="SourceAssetId">-1</int64>
+          <SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX23E48365618957BB945F8CF27C28C2E4">
+        <Properties>
+          <Content name="LinkedSource">
+            <null></null>
+          </Content>
+          <ProtectedString name="Source">--!strict
+
+-- Opening: a short hello, then two shutters slide apart. Click to skip.
+
+local Root = script.Parent.Parent
+local Motion = require(Root.UI.Motion)
+local Theme = require(Root.UI.Theme)
+
+local Boot = {}
+
+local function shutter(parent: Instance, anchorY: number): Frame
+	local half = Instance.new("Frame")
+	half.AnchorPoint = Vector2.new(0, anchorY)
+	half.Position = UDim2.fromScale(0, anchorY)
+	half.Size = UDim2.new(1, 0, 0.5, 1)
+	half.BackgroundColor3 = Theme.Background
+	half.BorderSizePixel = 0
+	half.Parent = parent
+
+	local edge = Instance.new("Frame")
+	edge.AnchorPoint = Vector2.new(0, 1 - anchorY)
+	edge.Position = UDim2.fromScale(0, 1 - anchorY)
+	edge.Size = UDim2.new(1, 0, 0, 1)
+	edge.BackgroundColor3 = Theme.Accent
+	edge.BorderSizePixel = 0
+	edge.Parent = half
+	return half
+end
+
+function Boot.Play(parent: GuiObject, onOpen: () -&gt; ())
+	if Motion.Off() then
+		onOpen()
+		return
+	end
+
+	local cover = Instance.new("TextButton")
+	cover.Name = "Boot"
+	cover.Text = ""
+	cover.AutoButtonColor = false
+	cover.BackgroundTransparency = 1
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.ClipsDescendants = true
+	cover.ZIndex = 60
+	cover.Parent = parent
+
+	local top = shutter(cover, 0)
+	local bottom = shutter(cover, 1)
+
+	local caption = Instance.new("TextLabel")
+	caption.BackgroundTransparency = 1
+	caption.AnchorPoint = Vector2.new(0.5, 0.5)
+	caption.Position = UDim2.new(0.5, 0, 0.5, -20)
+	caption.Size = UDim2.new(1, -24, 0, 28)
+	caption.Font = Enum.Font.Code
+	caption.TextSize = 16
+	caption.TextColor3 = Theme.Text
+	caption.Text = ""
+	caption.ZIndex = 3
+	caption.Parent = cover
+
+	local skipped = false
+	cover.Activated:Connect(function()
+		skipped = true
+	end)
+
+	local function hold(seconds: number)
+		local waited = 0
+		while waited &lt; seconds and not skipped and cover.Parent do
+			waited += task.wait()
+		end
+	end
+
+	task.spawn(function()
+		hold(0.15)
+		Motion.Type(caption, "Waking up...")
+		hold(0.75)
+		Motion.Type(caption, "At your service.")
+		hold(1)
+		if not cover.Parent then
+			return
+		end
+
+		caption.Visible = false
+		onOpen()
+		local style = Enum.EasingStyle.Quint
+		local way = Enum.EasingDirection.InOut
+		Motion.Tween(top, 0.65, {Position = UDim2.new(0, 0, -0.5, -2)}, style, way)
+		Motion.Tween(bottom, 0.65, {Position = UDim2.new(0, 0, 1.5, 2)}, style, way)
+		task.wait(0.7)
+		cover:Destroy()
+	end)
+end
+
+return Boot
+</ProtectedString>
+          <string name="ScriptGuid">{8FB7F82C-1064-58BB-96C8-AF3C0A33D3AD}</string>
+          <BinaryString name="AttributesSerialize"></BinaryString>
+          <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+          <bool name="DefinesCapabilities">false</bool>
+          <string name="Name">Boot</string>
+          <BinaryString name="SerializedOverrides"></BinaryString>
+          <int64 name="SourceAssetId">-1</int64>
+          <SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="RBX1C1F50F90DDF5ACDA5CEF11BF1AB2174">
+        <Properties>
+          <Content name="LinkedSource">
+            <null></null>
+          </Content>
+          <ProtectedString name="Source">--!strict
+
+-- Six cells drawn under one invisible TextBox, so typing &amp; pasting stay native.
+
+local Root = script.Parent.Parent
+local Layout = require(Root.UI.ReferenceLayout)
+local Motion = require(Root.UI.Motion)
+local Primitives = require(Root.UI.Primitives)
+local Theme = require(Root.UI.Theme)
+
+local LENGTH = 6
+
+type Cell = {label: TextLabel, outline: UIStroke, scale: UIScale}
+
+local DigitField = {}
+
+local function buildCell(row: Frame, order: number): Cell
+	local cell = Instance.new("Frame")
+	cell.LayoutOrder = order
+	cell.Size = UDim2.new(0, 34, 1, 0)
+	cell.BackgroundColor3 = Theme.Background
+	cell.BorderSizePixel = 0
+	cell.Parent = row
+	Primitives.Corner(cell, 8)
+	local outline = Primitives.Stroke(cell, Theme.BorderSoft)
+
+	local digit = Instance.new("TextLabel")
+	digit.BackgroundTransparency = 1
+	digit.Size = UDim2.fromScale(1, 1)
+	digit.Font = Enum.Font.Code
+	digit.TextSize = 22
+	digit.TextColor3 = Theme.Text
+	digit.Text = ""
+	digit.Parent = cell
+	local scale = Instance.new("UIScale")
+	scale.Parent = digit
+
+	return {label = digit, outline = outline, scale = scale}
+end
+
+function DigitField.new(parent: Instance)
+	local host = Instance.new("Frame")
+	host.Name = "DigitField"
+	host.BackgroundTransparency = 1
+	host.Size = UDim2.new(1, 0, 0, 46)
+	host.Parent = parent
+
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.fromScale(1, 1)
+	row.Parent = host
+	Layout.List(row, 6, true, true)
+
+	local cells: {Cell} = {}
+	for index = 1, LENGTH do
+		table.insert(cells, buildCell(row, index))
+	end
+
+	local box = Instance.new("TextBox")
+	box.Name = "Code"
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(1, 1)
+	box.ZIndex = 5
+	box.ClearTextOnFocus = false
+	box.PlaceholderText = ""
+	box.Text = ""
+	box.TextSize = 1
+	box.TextTransparency = 1
+	box.Parent = host
+
+	local shown = 0
+	local function render()
+		local value = box.Text
+		local focused = box:IsFocused()
+		local active = math.min(#value + 1, LENGTH)
+		for index, cell in cells do
+			cell.label.Text = string.sub(value, index, index)
+			cell.outline.Color = if focused and index == active then Theme.Focus else Theme.BorderSoft
+		end
+		if #value &gt; shown and #value &lt;= LENGTH and not Motion.Off() then
+			local scale = cells[#value].scale
+			scale.Scale = 1.7
+			Motion.Tween(scale, 0.3, {Scale = 1}, Enum.EasingStyle.Back)
+		end
+		shown = #value
+	end
+
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		local clean = string.sub((string.gsub(box.Text, "%D", "")), 1, LENGTH)
+		if clean ~= box.Text then
+			box.Text = clean
+			return
+		end
+		render()
+	end)
+	box.Focused:Connect(function()
+		render()
+	end)
+	box.FocusLost:Connect(function()
+		render()
+	end)
+
+	local field = {Frame = host, Box = box}
+
+	function field.Shake()
+		if Motion.Off() then
+			return
+		end
+		row.Position = UDim2.fromOffset(12, 0)
+		Motion.Tween(row, 0.55, {Position = UDim2.fromOffset(0, 0)}, Enum.EasingStyle.Elastic)
+	end
+
+	return field
+end
+
+return DigitField
+</ProtectedString>
+          <string name="ScriptGuid">{BA95577C-FAFA-5E6A-82FF-6C5A431B6F09}</string>
+          <BinaryString name="AttributesSerialize"></BinaryString>
+          <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+          <bool name="DefinesCapabilities">false</bool>
+          <string name="Name">DigitField</string>
+          <BinaryString name="SerializedOverrides"></BinaryString>
+          <int64 name="SourceAssetId">-1</int64>
+          <SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+        </Properties>
+      </Item>
       <Item class="ModuleScript" referent="RBXB3A24322D68C56418E4D45F6A2C7B0AA">
         <Properties>
           <Content name="LinkedSource">
@@ -2053,7 +2399,7 @@ return ReferenceLayout
           </Content>
           <ProtectedString name="Source">--!strict
 
--- Small sphere of dots. Tweens move the numbers, Heartbeat paints them.
+-- Globe of dots with two orbit rings: real 3D math, painted with tiny Frames.
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -2062,59 +2408,83 @@ local Theme = require(script.Parent.Theme)
 
 export type Mood = "idle" | "busy" | "linked"
 
-type Dot = {frame: Frame, x: number, y: number, z: number, fromX: number, fromY: number, rank: number}
+type Point = {frame: Frame, x: number, y: number, z: number, fromX: number, fromY: number, rank: number}
+type Satellite = {frame: Frame, angle: number, radius: number, lean: number, speed: number, tail: number}
 
-local DOT_COUNT = 130
+local GLOBE_DOTS = 170
+local RING_DOTS = 30
 local FRAME_TIME = 1 / 30
+local CAMERA = 4
+local REACH = 0.34
+local RINGS = {
+	{radius = 1.28, lean = 1.15, speed = 0.6},
+	{radius = 1.36, lean = -0.55, speed = -0.4},
+}
 local MOODS: {[string]: {Energy: number, Heat: number, Spin: number}} = {
-	idle = {Energy = 0, Heat = 0.1, Spin = 0.2},
-	busy = {Energy = 1, Heat = 0.8, Spin = 1.3},
-	linked = {Energy = 0.15, Heat = 0.45, Spin = 0.32},
+	idle = {Energy = 0, Heat = 0.12, Spin = 0.22},
+	busy = {Energy = 1, Heat = 0.85, Spin = 1.3},
+	linked = {Energy = 0.15, Heat = 0.5, Spin = 0.34},
 }
 
 local Orb = {}
 
-local function buildDots(parent: Frame): {Dot}
-	local dots: {Dot} = table.create(DOT_COUNT)
+local function newDot(parent: Instance): Frame
+	local frame = Instance.new("Frame")
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BorderSizePixel = 0
+	frame.BackgroundTransparency = 1
+	frame.Parent = parent
+	return frame
+end
+
+local function buildGlobe(parent: Frame): {Point}
+	local points: {Point} = {}
 	local random = Random.new(7)
-	for index = 0, DOT_COUNT - 1 do
-		local y = 1 - (index / (DOT_COUNT - 1)) * 2
+	for index = 0, GLOBE_DOTS - 1 do
+		local y = 1 - (index / (GLOBE_DOTS - 1)) * 2
 		local radius = math.sqrt(1 - y * y)
 		local theta = index * math.pi * (3 - math.sqrt(5))
-
-		local frame = Instance.new("Frame")
-		frame.AnchorPoint = Vector2.new(0.5, 0.5)
-		frame.BorderSizePixel = 0
-		frame.BackgroundColor3 = Theme.Text
-		frame.BackgroundTransparency = 1
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(1, 0)
-		corner.Parent = frame
-		frame.Parent = parent
-
-		table.insert(dots, {
-			frame = frame,
+		table.insert(points, {
+			frame = newDot(parent),
 			x = math.cos(theta) * radius,
 			y = y,
 			z = math.sin(theta) * radius,
 			fromX = random:NextNumber(-1.6, 1.6),
 			fromY = random:NextNumber(-1.6, 1.6),
-			rank = (index * 37 % DOT_COUNT) / DOT_COUNT,
+			rank = (index * 37 % GLOBE_DOTS) / GLOBE_DOTS,
 		})
 	end
-	return dots
+	return points
+end
+
+local function buildRings(parent: Frame): {Satellite}
+	local satellites: {Satellite} = {}
+	for _, ring in RINGS do
+		for index = 0, RING_DOTS - 1 do
+			table.insert(satellites, {
+				frame = newDot(parent),
+				angle = index / RING_DOTS * math.pi * 2,
+				radius = ring.radius,
+				lean = ring.lean,
+				speed = ring.speed,
+				tail = (index % 10) / 10, -- three comet-like tails
+			})
+		end
+	end
+	return satellites
 end
 
 function Orb.new(parent: Instance, diameter: number, isShown: () -&gt; boolean)
 	local frame = Instance.new("Frame")
 	frame.Name = "Orb"
 	frame.BackgroundTransparency = 1
-	frame.AnchorPoint = Vector2.new(0.5, 0)
-	frame.Position = UDim2.fromScale(0.5, 0)
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Size = UDim2.fromOffset(diameter, diameter)
 	frame.Parent = parent
 
-	local dots = buildDots(frame)
+	local globe = buildGlobe(frame)
+	local satellites = buildRings(frame)
 	local values: {[string]: NumberValue} = {}
 	for _, name in {"Energy", "Heat", "Spin", "Form"} do
 		values[name] = Instance.new("NumberValue")
@@ -2125,6 +2495,8 @@ function Orb.new(parent: Instance, diameter: number, isShown: () -&gt; boolean)
 	local clock = 0
 	local pending = 0
 	local stillKey = ""
+	local look = Vector2.zero
+	local lookGoal = Vector2.zero
 
 	local function isStill(): boolean
 		return Theme.ReduceMotion == true or Theme.AnimationsEnabled == false
@@ -2147,31 +2519,82 @@ function Orb.new(parent: Instance, diameter: number, isShown: () -&gt; boolean)
 
 	local function paint(energy: number, form: number)
 		local heat = values.Heat.Value
-		local cos, sin = math.cos(angle), math.sin(angle)
-		for index, dot in dots do
-			local x = dot.x * cos - dot.z * sin
-			local z = dot.x * sin + dot.z * cos
-			local reach = 0.46 * (1 + math.sin(clock * 2.6 + index) * (0.012 + energy * 0.12))
-			local depth = (z + 1) / 2
-			local size = if depth &gt; 0.6 then 2 else 1
+		local cos, sin = math.cos(angle + look.X), math.sin(angle + look.X)
+		local tilt = 0.3 + look.Y
+		local tiltCos, tiltSin = math.cos(tilt), math.sin(tilt)
+		local scan = math.sin(clock * 0.9) -- red band sweeping pole to pole
 
-			local item = dot.frame
-			item.Position = UDim2.fromScale(
-				0.5 + (dot.fromX + (x - dot.fromX) * form) * reach,
-				0.5 + (dot.fromY + (dot.y - dot.fromY) * form) * reach
+		local function place(item: Frame, x: number, y: number, z: number, alpha: number, color: Color3, base: number)
+			local ty = y * tiltCos - z * tiltSin
+			local tz = y * tiltSin + z * tiltCos
+			local scale = CAMERA / (CAMERA - tz)
+			local depth = math.clamp((tz + 1.4) / 2.8, 0, 1)
+			local side = math.max(1, math.round(base * scale))
+			item.Position = UDim2.fromScale(0.5 + x * REACH * scale, 0.5 + ty * REACH * scale)
+			item.Size = UDim2.fromOffset(side, side)
+			item.BackgroundColor3 = color
+			item.BackgroundTransparency = 1 - math.clamp(alpha * (0.15 + depth), 0, 1) * form
+		end
+
+		for index, point in globe do
+			local swell = 1 + math.sin(clock * 2.6 + index) * (0.012 + energy * 0.12)
+			local x = (point.x * cos - point.z * sin) * swell
+			local z = (point.x * sin + point.z * cos) * swell
+			local y = point.y * swell
+			local lit = point.rank &lt; heat * 0.4 or math.abs(point.y - scan) &lt; 0.08
+			place(
+				point.frame,
+				point.fromX + (x - point.fromX) * form,
+				point.fromY + (y - point.fromY) * form,
+				z * form,
+				0.8,
+				if lit then Theme.Accent else Theme.Text,
+				1.4
 			)
-			item.Size = UDim2.fromOffset(size, size)
-			item.BackgroundColor3 = if dot.rank &lt; heat * 0.5 then Theme.Accent else Theme.Text
-			item.BackgroundTransparency = 1 - (0.12 + depth * 0.75) * form
+		end
+
+		for _, satellite in satellites do
+			local turn = satellite.angle + clock * satellite.speed * (1 + energy * 2)
+			local x = math.cos(turn) * satellite.radius * form
+			local flat = math.sin(turn) * satellite.radius * form
+			place(
+				satellite.frame,
+				x,
+				flat * math.sin(satellite.lean) * 0.55,
+				flat * math.cos(satellite.lean),
+				0.1 + satellite.tail * 0.9,
+				Theme.Accent,
+				1.5
+			)
 		end
 	end
 
-	applyMood(0)
-	if isStill() then
-		values.Form.Value = 1
-	else
-		tween("Form", 1, 1.4)
+	local orb = {Frame = frame}
+
+	function orb.Assemble()
+		if isStill() then
+			values.Form.Value = 1
+			return
+		end
+		values.Form.Value = 0
+		tween("Form", 1, 1.5)
 	end
+
+	-- x, y in -0.5..0.5; the globe turns toward the pointer
+	function orb.Look(x: number, y: number)
+		lookGoal = Vector2.new(x * 1.2, y * 0.8)
+	end
+
+	function orb.SetMood(nextMood: Mood)
+		if nextMood == mood then
+			return
+		end
+		mood = nextMood
+		applyMood(if isStill() then 0 else 0.9)
+	end
+
+	applyMood(0)
+	orb.Assemble()
 
 	local connection = RunService.Heartbeat:Connect(function(delta: number)
 		pending += delta
@@ -2186,6 +2609,7 @@ function Orb.new(parent: Instance, diameter: number, isShown: () -&gt; boolean)
 			local key = mood .. Theme.ActivePreset
 			if key ~= stillKey then
 				stillKey = key
+				look = Vector2.zero
 				applyMood(0)
 				paint(0, 1)
 			end
@@ -2193,21 +2617,11 @@ function Orb.new(parent: Instance, diameter: number, isShown: () -&gt; boolean)
 		end
 
 		stillKey = ""
-		values.Form.Value = math.max(values.Form.Value, 0.001)
 		clock += step
 		angle += step * values.Spin.Value
+		look = look:Lerp(lookGoal, math.min(1, step * 4))
 		paint(values.Energy.Value, values.Form.Value)
 	end)
-
-	local orb = {Frame = frame}
-
-	function orb.SetMood(nextMood: Mood)
-		if nextMood == mood then
-			return
-		end
-		mood = nextMood
-		applyMood(if isStill() then 0 else 0.9)
-	end
 
 	function orb.Destroy()
 		connection:Disconnect()
@@ -2239,9 +2653,10 @@ return Orb
           </Content>
           <ProtectedString name="Source">--!strict
 
-local TweenService = game:GetService("TweenService")
-
 local Root = script.Parent.Parent
+local Boot = require(Root.UI.Boot)
+local DigitField = require(Root.UI.DigitField)
+local Motion = require(Root.UI.Motion)
 local Orb = require(Root.UI.Orb)
 local Theme = require(Root.UI.Theme)
 local Primitives = require(Root.UI.Primitives)
@@ -2251,64 +2666,109 @@ local Defaults = require(Root.Config.Defaults)
 local BridgeWindow = {}
 BridgeWindow.__index = BridgeWindow
 
-local function label(parent: Instance, value: string, size: number, order: number, bold: boolean?): TextLabel
-	local item = Primitives.Label(parent, value, size, if bold then Theme.Text else Theme.TextMuted, bold)
-	item.LayoutOrder = order
-	item.Size = UDim2.fromScale(1, 0)
-	item.AutomaticSize = Enum.AutomaticSize.Y
-	item.TextWrapped = true
-	return item
-end
-
+local DECK_HEIGHT = 148
+local LINK_ROWS = {
+	{"Desktop app", "linked"},
+	{"Game structure", "in the app"},
+	{"Quick Apply", "in the app"},
+}
 local TITLE_FONT = Font.new(
 	"rbxasset://fonts/families/Merriweather.json",
 	Enum.FontWeight.Regular,
 	Enum.FontStyle.Italic
 )
 
-local function motionOff(): boolean
-	return Theme.ReduceMotion == true or Theme.AnimationsEnabled == false
+type Row = {frame: Frame, name: TextLabel, value: TextLabel, y: number}
+
+local function label(parent: Instance, value: string, size: number, order: number): TextLabel
+	local item = Primitives.Label(parent, value, size, Theme.TextMuted, false)
+	item.LayoutOrder = order
+	item.Size = UDim2.fromScale(1, 0)
+	item.AutomaticSize = Enum.AutomaticSize.Y
+	item.TextWrapped = true
+	item.TextXAlignment = Enum.TextXAlignment.Center
+	return item
 end
 
-local typing: {[TextLabel]: Tween} = setmetatable({}, {__mode = "k"}) :: any
-
--- typewriter w/o touching the layout: full text is set, graphemes are revealed
-local function typeIn(target: TextLabel, value: string)
-	local running = typing[target]
-	if running then
-		running:Cancel()
-		typing[target] = nil
+local function greeting(state: string): string
+	if state == "busy" then
+		return "One moment, please."
+	elseif state == "linked" then
+		return "Link established."
 	end
-	target.Text = value
-	if motionOff() or value == "" then
-		target.MaxVisibleGraphemes = -1
-		return
-	end
-	local total = utf8.len(value) or #value
-	target.MaxVisibleGraphemes = 0
-	local info = TweenInfo.new(math.min(total * 0.018, 0.9), Enum.EasingStyle.Linear)
-	local tween = TweenService:Create(target, info, {MaxVisibleGraphemes = total})
-	typing[target] = tween
-	tween:Play()
+	local hour = os.date("*t").hour
+	local part = if hour &lt; 12 then "Good morning." elseif hour &lt; 18 then "Good afternoon." else "Good evening."
+	return part .. " I'm at your service."
 end
 
-local function fadeIn(parent: GuiObject)
-	if motionOff() then
-		return
+-- corner marks around the globe
+local function brackets(parent: GuiObject)
+	for _, corner in {Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1)} do
+		for _, size in {UDim2.fromOffset(16, 1), UDim2.fromOffset(1, 16)} do
+			local line = Instance.new("Frame")
+			line.AnchorPoint = corner
+			line.Position = UDim2.fromScale(corner.X, corner.Y)
+			line.Size = size
+			line.BackgroundColor3 = Theme.Accent
+			line.BackgroundTransparency = 0.35
+			line.BorderSizePixel = 0
+			line.Parent = parent
+		end
 	end
-	local veil = Instance.new("Frame")
-	veil.Name = "Veil"
-	veil.BorderSizePixel = 0
-	veil.BackgroundColor3 = Theme.Background
-	veil.Size = UDim2.fromScale(1, 1)
-	veil.ZIndex = 50
-	veil.Parent = parent
-	local info = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local tween = TweenService:Create(veil, info, {BackgroundTransparency = 1})
-	tween.Completed:Once(function()
-		veil:Destroy()
-	end)
-	tween:Play()
+end
+
+local function panel(deck: Frame, caption: string): Frame
+	local frame = Instance.new("Frame")
+	frame.Position = UDim2.fromOffset(1, 1)
+	frame.Size = UDim2.new(1, -2, 0, DECK_HEIGHT - 2)
+	frame.BackgroundColor3 = Theme.Surface
+	frame.BorderSizePixel = 0
+	frame.Parent = deck
+	Primitives.Corner(frame, 10)
+	Primitives.Stroke(frame, Theme.BorderSoft)
+	Layout.Padding(frame, 12, 12, 12, 12)
+
+	local heading = Primitives.Label(frame, caption, 8, Theme.TextFaint, false)
+	heading.Font = Enum.Font.Code
+	heading.Size = UDim2.new(1, 0, 0, 16)
+	return frame
+end
+
+local function buildRows(parent: Frame): {Row}
+	local rows: {Row} = {}
+	for index, entry in LINK_ROWS do
+		local y = 2 + index * 20
+		local frame = Instance.new("Frame")
+		frame.BackgroundTransparency = 1
+		frame.Position = UDim2.fromOffset(0, y)
+		frame.Size = UDim2.new(1, 0, 0, 18)
+		frame.Parent = parent
+
+		local name = Primitives.Label(frame, entry[1], 9, Theme.Text, false)
+		name.Size = UDim2.fromScale(0.6, 1)
+		local value = Primitives.Label(frame, entry[2], 9, Theme.Accent, false)
+		value.Font = Enum.Font.Code
+		value.Position = UDim2.fromScale(0.6, 0)
+		value.Size = UDim2.fromScale(0.4, 1)
+		value.TextXAlignment = Enum.TextXAlignment.Right
+
+		table.insert(rows, {frame = frame, name = name, value = value, y = y})
+	end
+	return rows
+end
+
+local function revealRows(rows: {Row})
+	for index, row in rows do
+		local stagger = 0.18 + index * 0.1
+		local style = Enum.EasingStyle.Quint
+		local way = Enum.EasingDirection.Out
+		row.frame.Position = UDim2.fromOffset(28, row.y)
+		row.name.TextTransparency = 1
+		row.value.TextTransparency = 1
+		Motion.Tween(row.frame, 0.4, {Position = UDim2.fromOffset(0, row.y)}, style, way, stagger)
+		Motion.Tween(row.name, 0.4, {TextTransparency = 0}, style, way, stagger)
+		Motion.Tween(row.value, 0.4, {TextTransparency = 0}, style, way, stagger)
+	end
 end
 
 function BridgeWindow.new(widget: DockWidgetPluginGui)
@@ -2341,65 +2801,115 @@ function BridgeWindow.new(widget: DockWidgetPluginGui)
 	content.AutomaticSize = Enum.AutomaticSize.Y
 	content.BackgroundTransparency = 1
 	content.Parent = scroll
-	Layout.Padding(content, 16, 16, 18, 18)
-	Layout.List(content, 10)
+	Layout.Padding(content, 16, 16, 14, 16)
+	Layout.List(content, 8)
 
 	local stage = Instance.new("Frame")
 	stage.Name = "Stage"
 	stage.BackgroundTransparency = 1
-	stage.Size = UDim2.new(1, 0, 0, 96)
+	stage.Size = UDim2.new(1, 0, 0, 172)
 	stage.LayoutOrder = 0
 	stage.Parent = content
-	local orb = Orb.new(stage, 96, function()
+	brackets(stage)
+	local orb = Orb.new(stage, 164, function()
 		return widget.Enabled
 	end)
+	stage.MouseMoved:Connect(function(x: number, y: number)
+		local size = stage.AbsoluteSize
+		if size.X &gt; 0 and size.Y &gt; 0 then
+			local origin = stage.AbsolutePosition
+			orb.Look((x - origin.X) / size.X - 0.5, (y - origin.Y) / size.Y - 0.5)
+		end
+	end)
+	stage.MouseLeave:Connect(function()
+		orb.Look(0, 0)
+	end)
 
-	local title = label(content, "Let's connect.", 18, 1)
+	local butler = label(content, greeting("idle"), 9, 1)
+	butler.Font = Enum.Font.Code
+	butler.TextColor3 = Theme.Accent
+	local title = label(content, "Let's connect.", 18, 2)
 	title.TextColor3 = Theme.Text
 	title.FontFace = TITLE_FONT
-	title.TextXAlignment = Enum.TextXAlignment.Center
-	local instructions = label(content, "Type the six digits shown in the Windows app.", 11, 2)
-	instructions.TextXAlignment = Enum.TextXAlignment.Center
-	local code = Primitives.Input(content, "six digits", 124)
-	code.Size = UDim2.new(1, 0, 0, 38)
-	code.LayoutOrder = 3
-	code.MultiLine = false
-	code.Font = Enum.Font.Code
-	code.TextSize = 18
-	code.TextXAlignment = Enum.TextXAlignment.Center
+	local instructions = label(content, "Type the six digits shown in the Windows app.", 9, 3)
 
-	local connect = Primitives.Button(content, "Connect", 104, "Primary")
+	local deck = Instance.new("Frame")
+	deck.Name = "Deck"
+	deck.BackgroundTransparency = 1
+	deck.ClipsDescendants = true
+	deck.Size = UDim2.new(1, 0, 0, DECK_HEIGHT)
+	deck.LayoutOrder = 4
+	deck.Parent = content
+
+	local seam = Instance.new("Frame")
+	seam.AnchorPoint = Vector2.new(0, 1)
+	seam.Position = UDim2.fromScale(0, 1)
+	seam.Size = UDim2.new(1, 0, 0, 2)
+	seam.BackgroundColor3 = Theme.Accent
+	seam.BackgroundTransparency = 1
+	seam.BorderSizePixel = 0
+	seam.ZIndex = 10
+	seam.Parent = deck
+
+	local pairing = panel(deck, "PAIRING CODE")
+	local field = DigitField.new(pairing)
+	field.Frame.Position = UDim2.fromOffset(0, 24)
+	local connect = Primitives.Button(pairing, "Connect", 104, "Primary")
+	connect.Position = UDim2.fromOffset(0, 84)
 	connect.Size = UDim2.new(1, 0, 0, 36)
-	connect.LayoutOrder = 4
 
-	local disconnect = Primitives.Button(content, "Disconnect", 104, "Secondary")
-	disconnect.Size = UDim2.new(1, 0, 0, 36)
-	disconnect.LayoutOrder = 4
-	disconnect.Visible = false
+	local linked = panel(deck, "LINK ESTABLISHED")
+	linked.Visible = false
+	local rows = buildRows(linked)
+	local disconnect = Primitives.Button(linked, "Disconnect", 104, "Secondary")
+	disconnect.Position = UDim2.fromOffset(0, 88)
+	disconnect.Size = UDim2.new(1, 0, 0, 34)
 
-	local status = label(content, "", 11, 5)
-	status.TextXAlignment = Enum.TextXAlignment.Center
+	local status = label(content, "", 9, 5)
 	status.Visible = false
 
-	fadeIn(body)
-	typeIn(title, title.Text)
+	local booted = false
+	local reopened = widget:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if booted and widget.Enabled then
+			orb.Assemble()
+		end
+	end)
+	Boot.Play(body, function()
+		booted = true
+		orb.Assemble()
+		Motion.Type(title, title.Text)
+		Motion.Type(butler, butler.Text)
+	end)
 
 	return setmetatable({
 		_window = window,
+		_butler = butler,
 		_title = title,
 		_instructions = instructions,
 		_status = status,
 		_orb = orb,
+		_field = field,
+		_deck = deck,
+		_seam = seam,
+		_pairing = pairing,
+		_linked = linked,
+		_rows = rows,
+		_reopened = reopened,
 		_busy = false,
 		_connected = false,
-		CodeBox = code,
+		CodeBox = field.Box,
 		ConnectButton = connect,
 		DisconnectButton = disconnect,
 	}, BridgeWindow)
 end
 
 function BridgeWindow:_refreshMood()
-	self._orb.SetMood(if self._busy then "busy" elseif self._connected then "linked" else "idle")
+	local state = if self._busy then "busy" elseif self._connected then "linked" else "idle"
+	self._orb.SetMood(state)
+	local line = greeting(state)
+	if self._butler.Text ~= line then
+		Motion.Type(self._butler, line)
+	end
 end
 
 function BridgeWindow:SetBusy(busy: boolean)
@@ -2411,23 +2921,29 @@ function BridgeWindow:SetBusy(busy: boolean)
 end
 
 function BridgeWindow:SetConnected(connected: boolean)
-	-- status updates call this often; only retype when the state flips
+	-- status updates call this often; only animate when the state flips
 	local changed = self._connected ~= connected
 	self._connected = connected
 	self:_refreshMood()
-	self.ConnectButton.Visible = not connected
-	self.DisconnectButton.Visible = connected
-	self.CodeBox.Visible = not connected
 	self.CodeBox.TextEditable = not connected and not self._busy
 	if connected and self.CodeBox.Text ~= "" then
 		self.CodeBox.Text = ""
 	end
-	if changed then
-		typeIn(self._title, if connected then "You're in." else "Let's connect.")
-		typeIn(self._instructions, if connected
-			then "Game structure and Quick Apply are waiting in the Windows app."
-			else "Type the six digits shown in the Windows app.")
+	if not changed then
+		return
 	end
+
+	Motion.Fold(self._deck, self._seam, DECK_HEIGHT, function()
+		self._pairing.Visible = not connected
+		self._linked.Visible = connected
+		if connected then
+			revealRows(self._rows)
+		end
+	end)
+	Motion.Type(self._title, if connected then "You're in." else "Let's connect.")
+	Motion.Type(self._instructions, if connected
+		then "Your tools are waiting in the Windows app."
+		else "Type the six digits shown in the Windows app.")
 end
 
 function BridgeWindow:SetStatus(message: string, isError: boolean?)
@@ -2441,7 +2957,10 @@ function BridgeWindow:SetStatus(message: string, isError: boolean?)
 
 	self._status.Visible = message ~= "" and message ~= "Disconnected"
 	if self._status.Text ~= message then
-		typeIn(self._status, message)
+		Motion.Type(self._status, message)
+	end
+	if warning and not self._connected then
+		self._field.Shake()
 	end
 	self._status.TextColor3 = if warning then Theme.Warning else Theme.TextMuted
 end
@@ -2451,6 +2970,7 @@ function BridgeWindow:GetWindow(): Frame
 end
 
 function BridgeWindow:Destroy()
+	self._reopened:Disconnect()
 	self._orb.Destroy()
 	self._window:Destroy()
 end
