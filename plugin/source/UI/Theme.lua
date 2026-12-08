@@ -62,6 +62,32 @@ local BASE: {[string]: Color3} = {
 }
 
 local PRESETS: {[string]: {[string]: Color3}} = {
+	-- near-black, bone text, one blood-red accent
+	Void = {
+		Background = Color3.fromRGB(7, 6, 8),
+		Surface = Color3.fromRGB(11, 9, 12),
+		SurfaceRaised = Color3.fromRGB(18, 15, 21),
+		SurfaceHover = Color3.fromRGB(29, 23, 31),
+		SurfaceActive = Color3.fromRGB(39, 29, 40),
+		SurfaceSelected = Color3.fromRGB(42, 18, 27),
+		SurfaceDisabled = Color3.fromRGB(14, 12, 15),
+		Overlay = Color3.fromRGB(3, 2, 4),
+		Border = Color3.fromRGB(43, 35, 46),
+		BorderSoft = Color3.fromRGB(30, 25, 33),
+		BorderStrong = Color3.fromRGB(70, 51, 66),
+		Text = Color3.fromRGB(222, 217, 221),
+		TextMuted = Color3.fromRGB(152, 143, 154),
+		TextFaint = Color3.fromRGB(116, 107, 119),
+		Accent = Color3.fromRGB(201, 58, 80),
+		AccentHover = Color3.fromRGB(224, 73, 95),
+		AccentSoft = Color3.fromRGB(60, 20, 30),
+		AccentFaint = Color3.fromRGB(27, 11, 16),
+		AccentText = Color3.fromRGB(255, 244, 245),
+		Focus = Color3.fromRGB(224, 74, 96),
+		Ring = Color3.fromRGB(226, 90, 110),
+		Selection = Color3.fromRGB(88, 30, 45),
+		Warning = Color3.fromRGB(216, 170, 120),
+	},
 	Studio = {
 		Background = Color3.fromRGB(37, 37, 37),
 		Surface = Color3.fromRGB(46, 46, 46),
@@ -216,13 +242,13 @@ local LEGACY_ALIASES = {
 	Ember = "Obsidian",
 }
 
-Theme.PresetNames = table.freeze({"Studio", "Graphite", "Midnight", "Obsidian", "Monochrome", "Aurora", "Rainbow"})
-Theme.ActivePreset = "Studio"
+Theme.PresetNames = table.freeze({"Void", "Studio", "Graphite", "Midnight", "Obsidian", "Monochrome", "Aurora", "Rainbow"})
+Theme.ActivePreset = "Void"
 Theme.ReduceMotion = false
 Theme.AnimationsEnabled = true
 
-Theme.RadiusSmall = 3
-Theme.RadiusMedium = 4
+Theme.RadiusSmall = 8
+Theme.RadiusMedium = 10
 Theme.RadiusLarge = 8
 Theme.RadiusXLarge = 10
 Theme.ControlHeight = 26
@@ -235,9 +261,9 @@ Theme.Spacing32 = 32
 -- Compatibility tokens used by existing V1-derived layout code.
 Theme.Spacing2 = 2
 Theme.Spacing6 = 6
-Theme.MotionFast = 0.10
-Theme.MotionNormal = 0.16
-Theme.MotionPanel = 0.20
+Theme.MotionFast = 0.18
+Theme.MotionNormal = 0.26
+Theme.MotionPanel = 0.32
 Theme.LayerBase = 1
 Theme.LayerFloating = 100
 Theme.LayerMenu = 170
@@ -296,10 +322,10 @@ function Theme.ApplyRainbowHue(hue: number)
 end
 
 function Theme.ApplyPreset(name: string?): string
-	local requested = name or "Studio"
+	local requested = name or "Void"
 	local presetName = LEGACY_ALIASES[requested] or requested
 	if PRESETS[presetName] == nil then
-		presetName = "Studio"
+		presetName = "Void"
 	end
 
 	for key, value in BASE do
@@ -313,6 +339,6 @@ function Theme.ApplyPreset(name: string?): string
 	return presetName
 end
 
-Theme.ApplyPreset("Studio")
+Theme.ApplyPreset("Void")
 
 return Theme

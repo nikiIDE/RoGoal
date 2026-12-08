@@ -3,6 +3,7 @@
 // Native caption controls retain Windows snap, maximize and accessibility behavior.
 // Renderer input selects an allowlisted theme, never arbitrary BrowserWindow options.
 const COLORS = Object.freeze({
+  void: '#070608',
   studio: '#252525',
   cursor: '#191a1c',
   obsidian: '#0b0b0d',

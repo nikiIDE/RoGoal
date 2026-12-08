@@ -96,6 +96,14 @@ function SettingsService.new(pluginObject: Plugin, defaults: {[string]: any}): S
 	end)
 
 	local data = if ok and typeof(saved) == "table" then deepCopy(saved) else {}
+	-- schema 3: "Studio" was the stored default, so move it to Void once
+	if typeof(data.Version) == "number" and data.Version < 3 then
+		local appearance = data.Appearance
+		if typeof(appearance) == "table" and appearance.Theme == "Studio" then
+			appearance.Theme = "Void"
+		end
+		data.Version = 3
+	end
 	mergeDefaults(data, defaults)
 
 	return setmetatable({

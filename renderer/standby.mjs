@@ -1,9 +1,9 @@
 const IDLE_MS = 5 * 60 * 1000;
 const MESSAGE_MS = 8 * 1000;
 const MESSAGES = [
-  'I’m still here. Your workspace is out of view.',
-  'Your work is right where you left it.',
-  'Take your time. RoGoal will be here when you return.',
+  'Still here. Just keeping quiet.',
+  'Everything is right where you left it.',
+  'Take your time. The code can wait.',
 ];
 
 export function mountStandby(dialog, animate) {

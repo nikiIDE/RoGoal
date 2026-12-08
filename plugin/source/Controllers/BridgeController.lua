@@ -63,13 +63,13 @@ function BridgeController:_connect()
 
 	local pairingCode = string.gsub(window.CodeBox.Text, "%s", "")
 	if not pairingCode:match("^%d%d%d%d%d%d$") then
-		window:SetStatus("Enter the six-digit pairing code from Windows.", true)
+		window:SetStatus("I need all six digits from the Windows app.", true)
 		return
 	end
 
 	self._busy = true
 	window:SetBusy(true)
-	window:SetStatus("Pairing with desktop...")
+	window:SetStatus("Reaching for the desktop...")
 
 	task.spawn(function()
 		local ran, connected, result = xpcall(function()
@@ -87,7 +87,7 @@ function BridgeController:_connect()
 		local success = ran and connected == true
 		window:SetConnected(success or service:IsConnected())
 		if success then
-			window:SetStatus("Connected. Synchronizing the Explorer...")
+			window:SetStatus("Connected. Reading your Explorer now...")
 		else
 			local errorMessage = messageText(if ran then result else connected)
 			window:SetStatus("Connection failed: " .. errorMessage)

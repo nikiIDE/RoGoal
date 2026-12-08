@@ -1,9 +1,9 @@
 --!strict
 
 local Defaults = {
-	Version = 2,
+	Version = 3, -- settings schema
 	Appearance = {
-		Theme = "Studio",
+		Theme = "Void",
 		ReduceMotion = false,
 		Animations = true,
 		Density = "Comfortable",
@@ -15,7 +15,7 @@ local Defaults = {
 	},
 	Product = {
 		Name = "RoGoal",
-		Version = "0.6.4",
+		Version = "0.7.0",
 	},
 	Advanced = {
 		DebugLogging = false,

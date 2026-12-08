@@ -5,6 +5,8 @@ import './styles.css';
 import './workspace.css';
 import './vendor/gsap.min.js';
 import './redesign.css';
+import './void.css';
+import { mountOrb } from './ambience.mjs';
 import { mountStandby } from './standby.mjs';
 import { mountWorkspace } from './workspace-ui.mjs';
 import { primaryTabIds } from './tab-groups.mjs';
@@ -22,13 +24,14 @@ self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
 const api = window.cursorBridge;
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const isStill = () => motion.matches || document.body.dataset.reduceMotion === 'true';
 function playMotion(element, distance = 8, stagger = 0) {
-  if (!element || motion.matches || document.body.dataset.reduceMotion === 'true') return;
+  if (!element || isStill()) return;
   const gsap = window.gsap;
   if (!gsap) return;
   gsap.killTweensOf(element);
   gsap.fromTo(element, { opacity: 0, y: distance }, {
-    opacity: 1, y: 0, duration: .24, stagger, ease: 'power2.out', clearProps: 'opacity,transform',
+    opacity: 1, y: 0, duration: .42, stagger, ease: 'power3.out', clearProps: 'opacity,transform',
   });
 }
 const animatedSurfaces = new MutationObserver(records => {
@@ -39,7 +42,9 @@ const animatedSurfaces = new MutationObserver(records => {
 for (const surface of document.querySelectorAll('dialog:not(#standbyDialog), #welcome, #explorerPane, #codePanel, #secondaryPane, #layoutPanel, #themePanel, #sessionPanel')) {
   animatedSurfaces.observe(surface, { attributes: true, attributeFilter: ['open', 'hidden'] });
 }
-playMotion(document.querySelector('.dashboard-content'), 12);
+playMotion(document.querySelectorAll('.dashboard-content > :not(.orb):not([hidden]), .home-actions > button'), 14, .06);
+const homeOrb = mountOrb(document.getElementById('homeOrb'), isStill);
+const standbyOrb = mountOrb(document.getElementById('standbyOrb'), isStill);
 const $ = (id) => document.getElementById(id);
 const nodes = new Map();
 const expanded = new Set();
@@ -145,6 +150,7 @@ monaco.languages.setMonarchTokensProvider('luau', {
 });
 
 const themePalette = {
+  void: { background: '08070A', fg: 'DED9DD', keyword: 'E8697D', string: 'C9A9B8', comment: '75697A' },
   studio: { background: '252525', fg: 'F2F2F2', keyword: '83C9FC', string: 'AED397', comment: 'A7AAAD' },
   cursor: { background: '202124', fg: 'F2F3F5', keyword: 'B9ACFF', string: '9CDBBE', comment: '969DAE' },
   obsidian: { background: '101013', fg: 'F2F1EF', keyword: 'B6A3D6', string: 'B9CCA6', comment: '858590' },
@@ -177,12 +183,18 @@ function readPreference(key) {
 function savePreference(key, value) {
   try { localStorage.setItem(key, value); } catch { /* Appearance persistence must not block editing. */ }
 }
-const themeLabels = { studio: 'Studio', obsidian: 'Obsidian', cursor: 'Slate', graphite: 'Graphite', midnight: 'Midnight', aurora: 'Aurora' };
-const themeColors = { studio: '#252525', obsidian: '#0b0b0d', cursor: '#202124', graphite: '#161719', midnight: '#0d121a', aurora: '#0c1517' };
-function normalizeThemeName(name, fallback = 'studio') {
+const themeLabels = { void: 'Void', studio: 'Studio', obsidian: 'Obsidian', cursor: 'Slate', graphite: 'Graphite', midnight: 'Midnight', aurora: 'Aurora' };
+const themeColors = { void: '#070608', studio: '#252525', obsidian: '#0b0b0d', cursor: '#202124', graphite: '#161719', midnight: '#0d121a', aurora: '#0c1517' };
+function normalizeThemeName(name, fallback = 'void') {
   // Preserve the old palette preference under its new product-specific name.
   if (name === 'discord') name = 'cursor';
   return Object.hasOwn(themeLabels, name) ? name : fallback;
+}
+// 0.7.0 introduces Void. 'studio' was saved automatically as the old default,
+// so move it over once. Any other choice is respected.
+if (readPreference('rogoal-theme-revision') !== '2') {
+  if (readPreference('cursor-bridge-theme') === 'studio') savePreference('cursor-bridge-theme', 'void');
+  savePreference('rogoal-theme-revision', '2');
 }
 let codeColorTheme = normalizeThemeName(readPreference('cursor-bridge-code-theme'), 'auto');
 savePreference('cursor-bridge-code-theme', codeColorTheme);
@@ -211,7 +223,7 @@ function renderThemeOptions() {
     $('themeOptions').append(button);
   }
 }
-useTheme(readPreference('cursor-bridge-theme') || 'studio');
+useTheme(readPreference('cursor-bridge-theme') || 'void');
 
 const editor = monaco.editor.create($('monacoHost'), {
   language: 'luau', value: '', theme: `cursor-${codeColorTheme === 'auto' ? document.body.dataset.theme : codeColorTheme}`, 
@@ -1146,14 +1158,15 @@ function updateStatus(status) {
   $('tabs').hidden = !ready;
   $('codePanel').hidden = !ready || !selectedId;
   $('welcome').hidden = ready && !!selectedId;
+  homeOrb.setMood(ready ? 'linked' : connected || status.recovering ? 'busy' : 'idle');
   $('welcomeTitle').textContent = incompatiblePlugin ? 'Update your Studio plugin.' : status.recovering ? 'Reconnecting to Studio.' : ready ? 'Workspace'
     : connected ? 'Preparing your workspace.' : 'Connect to Roblox Studio';
   $('welcomeDescription').textContent = incompatiblePlugin
-    ? 'Install the latest RoGoal plugin, disable older copies, and pair again.' : status.recovering
-    ? 'Connection interrupted. Local drafts are protected; waiting for your Studio session.' : ready
+    ? 'Grab the latest RoGoal plugin, turn off older copies, then pair again.' : status.recovering
+    ? 'The line dropped. Your drafts are safe while I wait for Studio to come back.' : ready
     ? ''
-    : connected ? 'Reading your place hierarchy. This usually takes a moment.'
-      : 'Enter the pairing code in the RoGoal plugin to start editing.';
+    : connected ? 'Reading your place. Give me a moment.'
+      : 'Type this code into the RoGoal plugin and we can start.';
   $('welcomeDescription').hidden = ready;
 
   if (previouslyConnected && !connected) {
@@ -1891,7 +1904,7 @@ function renderQuickOpen() {
   });
   if (!matching.length) {
     const empty=document.createElement('div');empty.className='quick-result-empty';
-    empty.textContent='No matching scripts in this Place.';list.append(empty);
+    empty.textContent='Nothing by that name in this Place.';list.append(empty);
   }
 }
 function paintQuickOpenSelection() {
@@ -2038,7 +2051,7 @@ window.addEventListener('keydown',(event)=>{
 });
 
 $('copyCode').addEventListener('click',async()=>{
-  if (currentStatus.pairingCode) {await api.copyText(currentStatus.pairingCode);toast('Pairing code copied.');}
+  if (currentStatus.pairingCode) {await api.copyText(currentStatus.pairingCode);toast('Code copied. Paste it in Studio.');}
 });
 $('openBackups').addEventListener('click',()=>api.openBackupsFolder().then(()=>{hidePopovers();toast('Recovery folder opened.');}).catch(safeError));
 $('checkUpdates').addEventListener('click',async()=>{
@@ -2193,7 +2206,7 @@ async function quickApplyPreviewText() {
   qa('quickApplySize').textContent = `${(bytes / 1048576).toFixed(2)} / 16 MiB`;
   if (!value.trim()) {
     api.saveQuickApplyDraft('').catch(safeError);
-    quickApplyHelp('Destinations will appear here after you paste a response.');
+    quickApplyHelp("Paste something and I'll show you where each script goes.");
     qa('quickApplyEntries').replaceChildren();
     quickApplyNotice('');
     return;
@@ -2597,7 +2610,7 @@ workspace = mountWorkspace({
   onSplitChange: () => renderTabs(),
 });
 const disposeStandby = mountStandby($('standbyDialog'), playMotion);
-window.addEventListener('pagehide', () => { disposeStandby(); workspace?.dispose(); }, { once: true });
+window.addEventListener('pagehide', () => { homeOrb.dispose(); standbyOrb.dispose(); disposeStandby(); workspace?.dispose(); }, { once: true });
 
 async function start() {
   if (!api) {setFooter('Launch RoGoal through the Windows application.');return;}

@@ -205,7 +205,7 @@ function VertexShell:_buildSettingsPopover()
 	previousTheme.Size = UDim2.fromOffset(24, 24)
 	previousTheme.TextSize = 14
 	previousTheme.ZIndex = 622
-	local themeValue = Primitives.Label(themeRow, "Studio", 8, Theme.Text, true)
+	local themeValue = Primitives.Label(themeRow, "Void", 8, Theme.Text, true)
 	themeValue.AnchorPoint = Vector2.new(1, 0.5)
 	themeValue.Position = UDim2.new(1, -28, 0.5, 0)
 	themeValue.Size = UDim2.fromOffset(86, 24)
@@ -266,7 +266,7 @@ function VertexShell:_buildSettingsPopover()
 	bind(self, reset.Activated:Connect(function()
 		self._settings:Reset("Appearance")
 		self._settings:Reset("Behavior")
-		self._themeService:SetPreset("Studio", widget)
+		self._themeService:SetPreset("Void", widget)
 		Theme.ReduceMotion = self._settings:Get("Appearance.ReduceMotion") == true
 		Theme.AnimationsEnabled = self._settings:Get("Appearance.Animations") ~= false
 		self:_refreshSettingsVisuals()

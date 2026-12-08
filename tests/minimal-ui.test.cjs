@@ -43,7 +43,7 @@ test('native window uses computed work area with sandbox and context isolation i
   assert.match(main,/nodeIntegration: false/);
   assert.match(main,/contextIsolation: true/);
   assert.match(main,/sandbox: true/);
-  assert.match(main,/windowStyleForTheme\('studio'\)/);
+  assert.match(main,/windowStyleForTheme\('void'\)/);
 });
 
 test('all UI glyphs use a single neutral outline family and reject inherited keys', async () => {
@@ -61,21 +61,22 @@ test('all UI glyphs use a single neutral outline family and reject inherited key
 test('home is text-first, all interface labels are English and themes use product names', () => {
   const html=read('index.html');
   assert.match(html,/<html lang="en">/);
-  assert.match(html,/<body data-theme="studio">/);
+  assert.match(html,/<body data-theme="void">/);
   assert.doesNotMatch(html,/Discord|sparkles|dashboard-kicker|compose-symbol|dashboard-signoff/);
   for (const id of ['homeComposer','dashboardCompose','openOrganization','pasteImportClipboard','quickApplyConfirm']) {
     assert.match(html,new RegExp('id="'+id+'"'));
   }
+  assert.match(html,/<option value="void">Void<\/option>/);
   assert.match(html,/<option value="studio">Studio<\/option>/);
   assert.match(html,/id="layoutToggle"[^>]*>Layout<\/button>/);
   assert.match(html,/id="themeToggle"[^>]*>Appearance<\/button>/);
 });
 
-test('plugin applies the shared Studio widget palette by default', () => {
+test('plugin defaults to the Void palette and keeps the Studio preset', () => {
   const theme=read('plugin/source/UI/Theme.lua');
-  assert.match(read("plugin/source/Config/Defaults.lua"), /Theme = "Studio"/);
+  assert.match(read("plugin/source/Config/Defaults.lua"), /Theme = "Void"/);
   assert.match(theme, /Studio = \{\s*Background = Color3.fromRGB\(37, 37, 37\)/);
-  assert.match(theme, /Theme.ApplyPreset\("Studio"\)/);
+  assert.match(theme, /Theme.ApplyPreset\("Void"\)/);
 });
 
 test('release documentation is bilingual and every package version agrees', () => {

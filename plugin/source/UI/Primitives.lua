@@ -171,6 +171,16 @@ function Primitives.Button(parent: Instance, text: string, width: number, varian
 	)
 	Primitives.SetButtonTransparency(object, 0, 0)
 
+	local press = make("UIScale", {Name = "Press"}, object) :: UIScale
+	local function squeeze(scale: number)
+		if Theme.ReduceMotion == true or Theme.AnimationsEnabled == false then
+			press.Scale = 1
+			return
+		end
+		local info = TweenInfo.new(Theme.MotionFast, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		TweenService:Create(press, info, {Scale = scale}):Play()
+	end
+
 	object.MouseEnter:Connect(function()
 		if not object.Active then
 			return
@@ -181,14 +191,17 @@ function Primitives.Button(parent: Instance, text: string, width: number, varian
 	object.MouseLeave:Connect(function()
 		object:SetAttribute("VertexHovered", false)
 		object:SetAttribute("VertexPressed", false)
+		squeeze(1)
 		renderButtonVisual(object, true)
 	end)
 	object.MouseButton1Down:Connect(function()
 		object:SetAttribute("VertexPressed", true)
+		squeeze(0.97)
 		renderButtonVisual(object, false)
 	end)
 	object.MouseButton1Up:Connect(function()
 		object:SetAttribute("VertexPressed", false)
+		squeeze(1)
 		renderButtonVisual(object, true)
 	end)
 	object.SelectionGained:Connect(function()
@@ -228,9 +241,9 @@ function Primitives.Input(parent: Instance, placeholder: string, width: number):
 	box.Focused:Connect(function()
 		local duration = if Theme.ReduceMotion == true or Theme.AnimationsEnabled == false then 0 else Theme.MotionFast
 		if duration <= 0 then
-			outline.Color = Theme.BorderStrong
+			outline.Color = Theme.Focus
 		else
-			TweenService:Create(outline, TweenInfo.new(duration), {Color = Theme.BorderStrong}):Play()
+			TweenService:Create(outline, TweenInfo.new(duration), {Color = Theme.Focus}):Play()
 		end
 	end)
 	box.FocusLost:Connect(function()

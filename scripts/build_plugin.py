@@ -24,7 +24,7 @@ SHARED_STRING_CONTENTS = {EMPTY_SHARED_STRING_KEY: ""}
 
 MODULE_GROUPS = {
     "Packages": ("Maid",),
-    "UI": ("Theme", "Primitives", "VertexShell", "ReferenceLayout", "BridgeWindow"),
+    "UI": ("Theme", "Primitives", "VertexShell", "ReferenceLayout", "Orb", "BridgeWindow"),
     "Services": ("StudioBridge", "HierarchyMutations", "QuickApply", "WireTransfer", "PathResolver"),
     "Controllers": ("BridgeController",),
     "Core": (

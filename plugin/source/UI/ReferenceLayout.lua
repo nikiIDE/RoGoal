@@ -51,10 +51,29 @@ local function lockAppearance(root: Instance)
 	end
 end
 
+-- the template ships gray; repaint its chrome and let themes remap it
+local function paintChrome(root: Frame)
+	local tabber = root:FindFirstChild("Tabber") :: Frame
+	local bar = tabber:FindFirstChild("TabBar") :: Frame
+	local colors: {[GuiObject]: Color3} = {
+		[root] = Theme.Background,
+		[bar] = Theme.Surface,
+		[bar:FindFirstChild("InnerFrame") :: Frame] = Theme.Surface,
+		[tabber:FindFirstChild("TabBody") :: Frame] = Theme.Background,
+	}
+	for gui, color in colors do
+		gui:SetAttribute("ReferenceAppearance", false)
+		gui.BackgroundColor3 = color
+	end
+	local shadow = (bar:FindFirstChild("ContentFrame") :: Frame):FindFirstChild("_shadow") :: ImageLabel
+	shadow.ImageTransparency = 1
+end
+
 function ReferenceLayout.Mount(widget: DockWidgetPluginGui): Frame
 	local root = getTemplate():Clone()
 	root.ClipsDescendants = true
 	lockAppearance(root)
+	paintChrome(root)
 	root.Parent = widget
 	return root
 end

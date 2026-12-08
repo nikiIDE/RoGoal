@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'" />
   <title>RoGoal</title>
 </head>
-<body data-theme="studio">
+<body data-theme="void">
 <div id="app">
   <div class="window-titlebar" aria-label="Application title bar">
     <div class="window-titlebar-content"><img class="window-app-icon" src="/RoGoal.png" alt="" width="15" height="15" /><span class="window-app-name">RoGoal</span><span class="window-title-divider">/</span><span id="windowWorkspace">Local workspace</span></div>
@@ -69,15 +69,16 @@
       <div class="tabs" id="tabs" role="tablist" aria-label="Open scripts" hidden><span class="tabs-placeholder">No scripts open</span></div>
       <section class="welcome-panel" id="welcome" aria-label="Workspace overview">
         <div class="dashboard-content">
+          <canvas class="orb" id="homeOrb" aria-hidden="true"></canvas>
           <h1 id="welcomeTitle">Connect to Roblox Studio</h1>
-          <p id="welcomeDescription">Enter the pairing code in the RoGoal plugin to start editing.</p>
+          <p id="welcomeDescription">Type this code into the RoGoal plugin and we can start.</p>
           <div class="pairing-card" id="pairingCard">
             <div class="pairing-copy"><span>Pairing code</span><small>RoGoal plugin in Roblox Studio</small></div>
             <div class="pairing-code"><strong id="pairingCode">------</strong><button class="icon-button quiet" id="copyCode" title="Copy pairing code" aria-label="Copy pairing code"><span data-icon="copy"></span></button></div>
           </div>
           <div class="home-actions">
-            <button class="dashboard-action" id="openOrganization"><span data-icon="structures"></span><span><strong>Game structure</strong><small>Organize folders and empty scripts</small></span><span data-icon="chevron"></span></button>
-            <button class="dashboard-action" id="dashboardCompose"><span data-icon="import"></span><span><strong>Quick Apply</strong><small>Create or update scripts with code</small></span><span data-icon="chevron"></span></button>
+            <button class="dashboard-action" id="openOrganization"><span data-icon="structures"></span><span><strong>Game structure</strong><small>Give your folders and scripts a shape</small></span><span data-icon="chevron"></span></button>
+            <button class="dashboard-action" id="dashboardCompose"><span data-icon="import"></span><span><strong>Quick Apply</strong><small>Paste code, review it, send it to Studio</small></span><span data-icon="chevron"></span></button>
           </div>
       </section>
       <section class="code-panel" id="codePanel" hidden>
@@ -115,7 +116,7 @@
     <div class="popover-heading">Appearance & editor</div>
     <div class="appearance-label">Workbench theme</div><div id="themeOptions" class="theme-options"></div>
     <div class="appearance-divider"></div>
-    <label class="appearance-field"><span>Code colors</span><select id="codeThemeSetting" aria-label="Script editor color theme"><option value="auto">Follow workbench</option><option value="studio">Studio</option><option value="obsidian">Obsidian</option><option value="cursor">Slate</option><option value="graphite">Graphite</option><option value="midnight">Midnight</option><option value="aurora">Aurora</option></select></label>
+    <label class="appearance-field"><span>Code colors</span><select id="codeThemeSetting" aria-label="Script editor color theme"><option value="auto">Follow workbench</option><option value="void">Void</option><option value="studio">Studio</option><option value="obsidian">Obsidian</option><option value="cursor">Slate</option><option value="graphite">Graphite</option><option value="midnight">Midnight</option><option value="aurora">Aurora</option></select></label>
     <label class="appearance-field"><span>Font</span><select id="fontFamilySetting" aria-label="Editor font"><option value="Cascadia Code, JetBrains Mono, Consolas, monospace">Cascadia Code</option><option value="JetBrains Mono, Consolas, monospace">JetBrains Mono</option><option value="Consolas, monospace">Consolas</option><option value="monospace">System Mono</option></select></label>
     <label class="appearance-field"><span>Font size</span><input id="fontSizeSetting" type="number" min="11" max="24" step="1" aria-label="Editor font size" /></label>
     <label class="appearance-field"><span>Word wrap</span><input id="wordWrapSetting" type="checkbox" aria-label="Wrap long lines" /></label>
@@ -123,7 +124,7 @@
   </div>
   <div class="floating-panel layout-panel" id="layoutPanel" role="dialog" aria-labelledby="layoutTitle" hidden>
     <div class="popover-heading"><span id="layoutTitle">Workspace layout</span><button class="icon-button quiet small" id="closeLayout" aria-label="Close layout settings"><span data-icon="close"></span></button></div>
-    <p class="layout-description">Panel positions and editor groups.</p>
+    <p class="layout-description">Arrange the room the way you like it.</p>
     <div class="appearance-label">Explorer position</div>
     <div class="layout-segments"><button id="dockLeft" aria-pressed="true"><span data-icon="layout"></span>Left</button><button id="dockRight" aria-pressed="false"><span data-icon="layout-right"></span>Right</button></div>
     <label class="appearance-field"><span>Show Explorer <kbd>Ctrl B</kbd></span><input id="sidebarVisibleSetting" type="checkbox" checked /></label>
@@ -140,9 +141,10 @@
 
   <dialog id="standbyDialog" class="standby-dialog" aria-labelledby="standbyTitle" aria-describedby="standbyMessage">
     <div class="standby-content">
-      <h1 id="standbyTitle">RoGoal is on standby</h1>
+      <canvas class="orb" id="standbyOrb" aria-hidden="true"></canvas>
+      <h1 id="standbyTitle">Resting for a bit</h1>
       <p id="standbyMessage"></p>
-      <button type="button" class="secondary-button" id="resumeWorkspace" autofocus>Resume workspace</button>
+      <button type="button" class="secondary-button" id="resumeWorkspace" autofocus>Come back</button>
     </div>
   </dialog>
   <dialog id="projectContextDialog" class="modal project-context-dialog" aria-labelledby="projectContextTitle">
@@ -154,7 +156,7 @@
       <h2 id="projectContextTitle">Project tools</h2>
       <button type="button" id="exportProjectMarkdown" class="secondary-button">Export project .md</button>
       <button type="button" id="importScaffoldResponse" class="secondary-button">Open Quick Apply</button>
-      <div class="plugin-help" id="pluginHelp" hidden><strong id="pluginHelpTitle"></strong><p>Close Studio, replace RoGoal.rbxmx in the local Plugins folder, then reopen Studio and pair again. Disable any older RoGoal or Cursor Bridge copies.</p><div class="scaffold-actions"><button id="downloadStudioPlugin" type="button" class="secondary-button">Get the Studio plugin</button><button id="openStudioPlugins" type="button" class="secondary-button">Open Plugins folder</button></div></div>
+      <div class="plugin-help" id="pluginHelp" hidden><strong id="pluginHelpTitle"></strong><p>Close Studio, swap RoGoal.rbxmx in your local Plugins folder, then open Studio and pair again. Turn off any older RoGoal or Cursor Bridge copies.</p><div class="scaffold-actions"><button id="downloadStudioPlugin" type="button" class="secondary-button">Get the Studio plugin</button><button id="openStudioPlugins" type="button" class="secondary-button">Open Plugins folder</button></div></div>
       <p id="projectContextMessage" role="status"></p>
     </div>
   </dialog>
@@ -195,12 +197,12 @@
     <div class="qa-body">
       <div class="qa-input-pane">
         <div class="qa-pane-top"><label for="quickApplyText">Script bundle</label><button class="secondary-button" id="pasteImportClipboard" type="button">Paste from clipboard</button></div>
-        <textarea id="quickApplyText" wrap="soft" class="qa-text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Paste the AI response here (Ctrl+V)."></textarea>
+        <textarea id="quickApplyText" wrap="soft" class="qa-text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Drop the AI response here (Ctrl+V)."></textarea>
         <div class="qa-input-footer"><span id="quickApplySize">0 / 16 MiB</span><div><button class="qa-inline" id="quickApplyClear" type="button">Clear</button><label class="qa-file-button" for="quickApplyFile">Open file</label><input id="quickApplyFile" type="file" accept=".txt,.json,text/plain,application/json" hidden /></div></div>
       </div>
       <div class="qa-preview-pane">
         <div class="qa-pane-top"><span>Review</span><span class="qa-place" id="quickApplyPlace">No Studio session</span></div>
-        <div class="qa-summary" id="quickApplySummary" aria-live="polite"><div class="qa-hint"><span data-icon="check"></span><p>Destinations will appear here after you paste a response.</p></div></div>
+        <div class="qa-summary" id="quickApplySummary" aria-live="polite"><div class="qa-hint"><span data-icon="check"></span><p>Paste something and I'll show you where each script goes.</p></div></div>
         <div class="qa-entry-list" id="quickApplyEntries" role="list" aria-label="Script changes"></div>
         <div class="qa-guardrail"><span data-icon="history"></span><span>RoGoal creates a recovery copy before applying changes.</span></div>
       </div>
@@ -211,7 +213,7 @@
   <dialog id="renameDialog" class="modal"><form method="dialog" id="renameForm"><div class="modal-top"><span class="eyebrow">RENAME</span><button type="button" class="icon-button quiet" data-close="renameDialog" aria-label="Close"><span data-icon="close"></span></button></div><h2>Rename instance</h2><label class="field-heading" for="renameName">New name</label><input id="renameName" class="field-input" maxlength="100" required autocomplete="off" spellcheck="false"/><div class="modal-actions"><button type="button" class="secondary-button" data-close="renameDialog">Cancel</button><button type="submit" class="primary-button">Rename</button></div></form></dialog>
   <dialog id="deleteDialog" class="modal"><form method="dialog" id="deleteForm"><div class="modal-top"><span class="eyebrow danger-text">REMOVE INSTANCES</span><button type="button" class="icon-button quiet" data-close="deleteDialog" aria-label="Close"><span data-icon="close"></span></button></div><h2 id="deleteTitle">Delete selected instances?</h2><p id="deleteDescription" class="modal-description">Script versions will be backed up before the operation is sent to Studio. This can also remove descendants.</p><div class="modal-actions"><button type="button" class="secondary-button" data-close="deleteDialog">Cancel</button><button type="submit" class="danger-button">Delete in Studio</button></div></form></dialog>
   <dialog id="moveDialog" class="modal move-modal"><div class="modal-top"><span class="eyebrow">MOVE INSTANCES</span><button type="button" class="icon-button quiet" data-close="moveDialog" aria-label="Close"><span data-icon="close"></span></button></div><h2>Choose a destination</h2><div class="search-wrap picker-search"><span data-icon="search"></span><input id="destinationSearch" type="search" placeholder="Find a folder, model, or service" autocomplete="off" /></div><div class="destination-list" id="destinationList" role="listbox" aria-label="Destination"></div><div class="modal-actions"><button type="button" class="secondary-button" data-close="moveDialog">Cancel</button><button class="primary-button" id="confirmMove" disabled>Move here</button></div></dialog>
-  <dialog id="historyDialog" class="modal history-dialog"><div class="modal-top"><span class="eyebrow">LOCAL RECOVERY</span><button type="button" class="icon-button quiet" data-close="historyDialog" aria-label="Close"><span data-icon="close"></span></button></div><h2>Script history</h2><p class="modal-description">Opening a snapshot never overwrites Studio. Review and apply it as a local draft.</p><div class="history-entries" id="historyEntries"></div></dialog>
+  <dialog id="historyDialog" class="modal history-dialog"><div class="modal-top"><span class="eyebrow">LOCAL RECOVERY</span><button type="button" class="icon-button quiet" data-close="historyDialog" aria-label="Close"><span data-icon="close"></span></button></div><h2>Script history</h2><p class="modal-description">Opening a snapshot never touches Studio. Look it over, then apply it as a draft.</p><div class="history-entries" id="historyEntries"></div></dialog>
   <dialog id="quickOpenDialog" class="modal quick-open" aria-label="Quick Open"><div class="quick-open-eyebrow">QUICK OPEN <span>·</span> SCRIPTS IN THIS PLACE</div><div class="quick-open-heading"><span data-icon="search"></span><input id="quickOpenSearch" type="search" placeholder="Search by name, path or name:line" aria-label="Quick open script" autocomplete="off" spellcheck="false" aria-controls="quickOpenResults" /><kbd>Esc</kbd></div><div class="quick-open-meta"><span id="quickOpenCount">Scripts in this Place</span><span>↑↓ Select <span class="quick-dot">·</span> Enter Open</span></div><div id="quickOpenResults" class="quick-results" role="listbox" aria-label="Matching scripts"></div></dialog>
   <dialog id="shortcutsDialog" class="modal shortcuts-modal"><div class="modal-top"><span class="eyebrow">WORKBENCH SHORTCUTS</span><button type="button" class="icon-button quiet" data-close="shortcutsDialog" aria-label="Close"><span data-icon="close"></span></button></div><h2>Keyboard & mouse</h2><div class="shortcut-grid">
   <span>Select contiguous range</span><kbd>Shift + Click</kbd>

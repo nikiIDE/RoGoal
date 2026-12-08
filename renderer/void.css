@@ -1,0 +1,70 @@
+/* Void: quiet black, bone text, one blood-red accent.
+   Colors are scoped to the theme; motion below is shared by every theme. */
+body[data-theme=void] {
+  --bg:#070608; --panel:#0a090b; --sidebar:#0c0a0e; --surface:#131116;
+  --hover:#1b161d; --border:#2a232d; --soft-border:#1a161d;
+  --text:#ded9dd; --sub:#b5adb5; --muted:#908792; --faint:#7d7480;
+  --accent:#e0495f; --selection:#27121a; --selection-line:#a82d44;
+  --good:#93b8a2; --warning:#d8aa78; --danger:#ff7080; --code:#08070a;
+  --brand:#c93a50; --brand-hover:#e0495f;
+}
+
+/* Type: serif italic for the few big moments, nothing else changes. */
+body[data-theme=void] :is(.welcome-panel h1, .modal h2, .standby-content h1, .organization-header h2, .qa-header h2, .project-context-content h2) {
+  font-family:"Instrument Serif","Sitka Display",Cambria,Georgia,serif;
+  font-style:italic;
+  font-weight:400;
+  letter-spacing:0;
+}
+body[data-theme=void] .welcome-panel h1 { font-size:clamp(28px,3.8vw,42px); margin-bottom:10px; }
+
+body[data-theme=void] .welcome-panel { background:radial-gradient(60% 55% at 50% 22%, #190a10 0%, var(--bg) 72%); }
+body[data-theme=void] .primary-button,
+body[data-theme=void] .primary-button:hover:not(:disabled) { color:#fff4f5; }
+body[data-theme=void] :is(.qa-footer, .organization-footer) .primary-button { background:var(--brand); border-color:var(--brand); color:#fff4f5; }
+body[data-theme=void] :is(.modal, .floating-panel) {
+  border:1px solid var(--soft-border);
+  box-shadow:0 24px 70px -20px #000, 0 0 0 1px #e0495f0d;
+}
+body[data-theme=void] dialog.modal::backdrop { background:#040305cc; backdrop-filter:blur(5px); }
+body[data-theme=void] ::selection { background:#a82d4466; }
+body[data-theme=void] .pairing-code strong { font-family:"Cascadia Code",Consolas,monospace; font-weight:400; letter-spacing:.34em; }
+body[data-theme=void] .pairing-card { background:#0b090d99; border:1px solid var(--soft-border); }
+body[data-theme=void] .home-actions .dashboard-action { background:#0b090d99; }
+body[data-theme=void] .rail-button { position:relative; }
+body[data-theme=void] .rail-button::before {
+  content:""; position:absolute; left:0; top:50%; width:2px; height:16px;
+  background:var(--accent); transform:translateY(-50%) scaleY(0);
+}
+body[data-theme=void] .rail-button[aria-pressed=true]::before { transform:translateY(-50%) scaleY(1); }
+body[data-theme=void] .standby-content button:hover { border-color:var(--accent); }
+
+/* The dot sphere */
+.orb { display:block; width:clamp(96px,19vh,168px); aspect-ratio:1; margin:0 auto 6px; pointer-events:none; }
+.standby-content .orb { width:min(240px,42vh); margin-bottom:18px; }
+@media (max-height:660px) { .welcome-panel .orb { display:none; } }
+
+/* Soft motion. Transforms stay off tree rows and tabs so drag and drop stays exact. */
+.home-actions .dashboard-action,
+.rail-button::before,
+.pairing-card {
+  transition:transform .28s cubic-bezier(.2,.8,.2,1), border-color .28s, background-color .28s, box-shadow .28s;
+}
+.home-actions .dashboard-action > span:last-child { transition:transform .28s cubic-bezier(.2,.8,.2,1), color .28s; }
+.home-actions .dashboard-action:hover { transform:translateY(-2px); box-shadow:0 12px 28px -18px var(--accent); }
+.home-actions .dashboard-action:hover > span:last-child { transform:translateX(3px); color:var(--accent); }
+.home-actions .dashboard-action:active { transform:translateY(0) scale(.99); }
+.tree-row, .tab, .rail-button, .menu-row, .theme-option { transition:background-color .18s, color .18s, border-color .18s, opacity .18s; }
+
+.status-light.connected, .bottom-bullet.connected { animation:breathe 3.2s ease-in-out infinite; }
+.context-menu:not([hidden]), .insert-menu:not([hidden]) { animation:rise .18s cubic-bezier(.2,.8,.2,1); }
+.toast:not([hidden]) { animation:rise .32s cubic-bezier(.2,.8,.2,1); }
+@keyframes breathe { 50% { opacity:.35; } }
+@keyframes rise { from { opacity:0; translate:0 6px; } }
+
+body[data-reduce-motion=true] *, body[data-reduce-motion=true] *::before, body[data-reduce-motion=true] *::after {
+  animation:none !important; transition:none !important;
+}
+@media (prefers-reduced-motion:reduce) {
+  *, *::before, *::after { animation:none !important; transition:none !important; }
+}

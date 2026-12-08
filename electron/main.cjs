@@ -56,9 +56,9 @@ async function createWindow() {
   mainWindow = new BrowserWindow({
     title: 'RoGoal',
     ...initialWindowBounds(screen.getPrimaryDisplay().workArea),
-    backgroundColor: windowStyleForTheme('studio').color,
+    backgroundColor: windowStyleForTheme('void').color,
     titleBarStyle: 'hidden',
-    ...(process.platform !== 'darwin' ? { titleBarOverlay: windowStyleForTheme('studio') } : {}),
+    ...(process.platform !== 'darwin' ? { titleBarOverlay: windowStyleForTheme('void') } : {}),
     show: false,
     icon: path.join(ROOT, 'assets', 'RoGoal.png'),
     autoHideMenuBar: true,

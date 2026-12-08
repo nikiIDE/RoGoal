@@ -327,6 +327,32 @@ local BASE: {[string]: Color3} = {
 }
 
 local PRESETS: {[string]: {[string]: Color3}} = {
+	-- near-black, bone text, one blood-red accent
+	Void = {
+		Background = Color3.fromRGB(7, 6, 8),
+		Surface = Color3.fromRGB(11, 9, 12),
+		SurfaceRaised = Color3.fromRGB(18, 15, 21),
+		SurfaceHover = Color3.fromRGB(29, 23, 31),
+		SurfaceActive = Color3.fromRGB(39, 29, 40),
+		SurfaceSelected = Color3.fromRGB(42, 18, 27),
+		SurfaceDisabled = Color3.fromRGB(14, 12, 15),
+		Overlay = Color3.fromRGB(3, 2, 4),
+		Border = Color3.fromRGB(43, 35, 46),
+		BorderSoft = Color3.fromRGB(30, 25, 33),
+		BorderStrong = Color3.fromRGB(70, 51, 66),
+		Text = Color3.fromRGB(222, 217, 221),
+		TextMuted = Color3.fromRGB(152, 143, 154),
+		TextFaint = Color3.fromRGB(116, 107, 119),
+		Accent = Color3.fromRGB(201, 58, 80),
+		AccentHover = Color3.fromRGB(224, 73, 95),
+		AccentSoft = Color3.fromRGB(60, 20, 30),
+		AccentFaint = Color3.fromRGB(27, 11, 16),
+		AccentText = Color3.fromRGB(255, 244, 245),
+		Focus = Color3.fromRGB(224, 74, 96),
+		Ring = Color3.fromRGB(226, 90, 110),
+		Selection = Color3.fromRGB(88, 30, 45),
+		Warning = Color3.fromRGB(216, 170, 120),
+	},
 	Studio = {
 		Background = Color3.fromRGB(37, 37, 37),
 		Surface = Color3.fromRGB(46, 46, 46),
@@ -481,13 +507,13 @@ local LEGACY_ALIASES = {
 	Ember = "Obsidian",
 }
 
-Theme.PresetNames = table.freeze({"Studio", "Graphite", "Midnight", "Obsidian", "Monochrome", "Aurora", "Rainbow"})
-Theme.ActivePreset = "Studio"
+Theme.PresetNames = table.freeze({"Void", "Studio", "Graphite", "Midnight", "Obsidian", "Monochrome", "Aurora", "Rainbow"})
+Theme.ActivePreset = "Void"
 Theme.ReduceMotion = false
 Theme.AnimationsEnabled = true
 
-Theme.RadiusSmall = 3
-Theme.RadiusMedium = 4
+Theme.RadiusSmall = 8
+Theme.RadiusMedium = 10
 Theme.RadiusLarge = 8
 Theme.RadiusXLarge = 10
 Theme.ControlHeight = 26
@@ -500,9 +526,9 @@ Theme.Spacing32 = 32
 -- Compatibility tokens used by existing V1-derived layout code.
 Theme.Spacing2 = 2
 Theme.Spacing6 = 6
-Theme.MotionFast = 0.10
-Theme.MotionNormal = 0.16
-Theme.MotionPanel = 0.20
+Theme.MotionFast = 0.18
+Theme.MotionNormal = 0.26
+Theme.MotionPanel = 0.32
 Theme.LayerBase = 1
 Theme.LayerFloating = 100
 Theme.LayerMenu = 170
@@ -561,10 +587,10 @@ function Theme.ApplyRainbowHue(hue: number)
 end
 
 function Theme.ApplyPreset(name: string?): string
-	local requested = name or "Studio"
+	local requested = name or "Void"
 	local presetName = LEGACY_ALIASES[requested] or requested
 	if PRESETS[presetName] == nil then
-		presetName = "Studio"
+		presetName = "Void"
 	end
 
 	for key, value in BASE do
@@ -578,7 +604,7 @@ function Theme.ApplyPreset(name: string?): string
 	return presetName
 end
 
-Theme.ApplyPreset("Studio")
+Theme.ApplyPreset("Void")
 
 return Theme
 </ProtectedString>
@@ -770,6 +796,16 @@ function Primitives.Button(parent: Instance, text: string, width: number, varian
 	)
 	Primitives.SetButtonTransparency(object, 0, 0)
 
+	local press = make("UIScale", {Name = "Press"}, object) :: UIScale
+	local function squeeze(scale: number)
+		if Theme.ReduceMotion == true or Theme.AnimationsEnabled == false then
+			press.Scale = 1
+			return
+		end
+		local info = TweenInfo.new(Theme.MotionFast, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		TweenService:Create(press, info, {Scale = scale}):Play()
+	end
+
 	object.MouseEnter:Connect(function()
 		if not object.Active then
 			return
@@ -780,14 +816,17 @@ function Primitives.Button(parent: Instance, text: string, width: number, varian
 	object.MouseLeave:Connect(function()
 		object:SetAttribute("VertexHovered", false)
 		object:SetAttribute("VertexPressed", false)
+		squeeze(1)
 		renderButtonVisual(object, true)
 	end)
 	object.MouseButton1Down:Connect(function()
 		object:SetAttribute("VertexPressed", true)
+		squeeze(0.97)
 		renderButtonVisual(object, false)
 	end)
 	object.MouseButton1Up:Connect(function()
 		object:SetAttribute("VertexPressed", false)
+		squeeze(1)
 		renderButtonVisual(object, true)
 	end)
 	object.SelectionGained:Connect(function()
@@ -827,9 +866,9 @@ function Primitives.Input(parent: Instance, placeholder: string, width: number):
 	box.Focused:Connect(function()
 		local duration = if Theme.ReduceMotion == true or Theme.AnimationsEnabled == false then 0 else Theme.MotionFast
 		if duration &lt;= 0 then
-			outline.Color = Theme.BorderStrong
+			outline.Color = Theme.Focus
 		else
-			TweenService:Create(outline, TweenInfo.new(duration), {Color = Theme.BorderStrong}):Play()
+			TweenService:Create(outline, TweenInfo.new(duration), {Color = Theme.Focus}):Play()
 		end
 	end)
 	box.FocusLost:Connect(function()
@@ -1496,7 +1535,7 @@ function VertexShell:_buildSettingsPopover()
 	previousTheme.Size = UDim2.fromOffset(24, 24)
 	previousTheme.TextSize = 14
 	previousTheme.ZIndex = 622
-	local themeValue = Primitives.Label(themeRow, "Studio", 8, Theme.Text, true)
+	local themeValue = Primitives.Label(themeRow, "Void", 8, Theme.Text, true)
 	themeValue.AnchorPoint = Vector2.new(1, 0.5)
 	themeValue.Position = UDim2.new(1, -28, 0.5, 0)
 	themeValue.Size = UDim2.fromOffset(86, 24)
@@ -1557,7 +1596,7 @@ function VertexShell:_buildSettingsPopover()
 	bind(self, reset.Activated:Connect(function()
 		self._settings:Reset("Appearance")
 		self._settings:Reset("Behavior")
-		self._themeService:SetPreset("Studio", widget)
+		self._themeService:SetPreset("Void", widget)
 		Theme.ReduceMotion = self._settings:Get("Appearance.ReduceMotion") == true
 		Theme.AnimationsEnabled = self._settings:Get("Appearance.Animations") ~= false
 		self:_refreshSettingsVisuals()
@@ -1749,10 +1788,29 @@ local function lockAppearance(root: Instance)
 	end
 end
 
+-- the template ships gray; repaint its chrome and let themes remap it
+local function paintChrome(root: Frame)
+	local tabber = root:FindFirstChild("Tabber") :: Frame
+	local bar = tabber:FindFirstChild("TabBar") :: Frame
+	local colors: {[GuiObject]: Color3} = {
+		[root] = Theme.Background,
+		[bar] = Theme.Surface,
+		[bar:FindFirstChild("InnerFrame") :: Frame] = Theme.Surface,
+		[tabber:FindFirstChild("TabBody") :: Frame] = Theme.Background,
+	}
+	for gui, color in colors do
+		gui:SetAttribute("ReferenceAppearance", false)
+		gui.BackgroundColor3 = color
+	end
+	local shadow = (bar:FindFirstChild("ContentFrame") :: Frame):FindFirstChild("_shadow") :: ImageLabel
+	shadow.ImageTransparency = 1
+end
+
 function ReferenceLayout.Mount(widget: DockWidgetPluginGui): Frame
 	local root = getTemplate():Clone()
 	root.ClipsDescendants = true
 	lockAppearance(root)
+	paintChrome(root)
 	root.Parent = widget
 	return root
 end
@@ -1988,6 +2046,192 @@ return ReferenceLayout
           <SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
         </Properties>
       </Item>
+      <Item class="ModuleScript" referent="RBXB3A24322D68C56418E4D45F6A2C7B0AA">
+        <Properties>
+          <Content name="LinkedSource">
+            <null></null>
+          </Content>
+          <ProtectedString name="Source">--!strict
+
+-- Small sphere of dots. Tweens move the numbers, Heartbeat paints them.
+
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Theme = require(script.Parent.Theme)
+
+export type Mood = "idle" | "busy" | "linked"
+
+type Dot = {frame: Frame, x: number, y: number, z: number, fromX: number, fromY: number, rank: number}
+
+local DOT_COUNT = 130
+local FRAME_TIME = 1 / 30
+local MOODS: {[string]: {Energy: number, Heat: number, Spin: number}} = {
+	idle = {Energy = 0, Heat = 0.1, Spin = 0.2},
+	busy = {Energy = 1, Heat = 0.8, Spin = 1.3},
+	linked = {Energy = 0.15, Heat = 0.45, Spin = 0.32},
+}
+
+local Orb = {}
+
+local function buildDots(parent: Frame): {Dot}
+	local dots: {Dot} = table.create(DOT_COUNT)
+	local random = Random.new(7)
+	for index = 0, DOT_COUNT - 1 do
+		local y = 1 - (index / (DOT_COUNT - 1)) * 2
+		local radius = math.sqrt(1 - y * y)
+		local theta = index * math.pi * (3 - math.sqrt(5))
+
+		local frame = Instance.new("Frame")
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.BorderSizePixel = 0
+		frame.BackgroundColor3 = Theme.Text
+		frame.BackgroundTransparency = 1
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(1, 0)
+		corner.Parent = frame
+		frame.Parent = parent
+
+		table.insert(dots, {
+			frame = frame,
+			x = math.cos(theta) * radius,
+			y = y,
+			z = math.sin(theta) * radius,
+			fromX = random:NextNumber(-1.6, 1.6),
+			fromY = random:NextNumber(-1.6, 1.6),
+			rank = (index * 37 % DOT_COUNT) / DOT_COUNT,
+		})
+	end
+	return dots
+end
+
+function Orb.new(parent: Instance, diameter: number, isShown: () -&gt; boolean)
+	local frame = Instance.new("Frame")
+	frame.Name = "Orb"
+	frame.BackgroundTransparency = 1
+	frame.AnchorPoint = Vector2.new(0.5, 0)
+	frame.Position = UDim2.fromScale(0.5, 0)
+	frame.Size = UDim2.fromOffset(diameter, diameter)
+	frame.Parent = parent
+
+	local dots = buildDots(frame)
+	local values: {[string]: NumberValue} = {}
+	for _, name in {"Energy", "Heat", "Spin", "Form"} do
+		values[name] = Instance.new("NumberValue")
+	end
+
+	local mood: Mood = "idle"
+	local angle = 0
+	local clock = 0
+	local pending = 0
+	local stillKey = ""
+
+	local function isStill(): boolean
+		return Theme.ReduceMotion == true or Theme.AnimationsEnabled == false
+	end
+
+	local function tween(name: string, goal: number, duration: number)
+		local info = TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		TweenService:Create(values[name], info, {Value = goal}):Play()
+	end
+
+	local function applyMood(duration: number)
+		for name, goal in MOODS[mood] :: any do
+			if duration &lt;= 0 then
+				values[name].Value = goal
+			else
+				tween(name, goal, duration)
+			end
+		end
+	end
+
+	local function paint(energy: number, form: number)
+		local heat = values.Heat.Value
+		local cos, sin = math.cos(angle), math.sin(angle)
+		for index, dot in dots do
+			local x = dot.x * cos - dot.z * sin
+			local z = dot.x * sin + dot.z * cos
+			local reach = 0.46 * (1 + math.sin(clock * 2.6 + index) * (0.012 + energy * 0.12))
+			local depth = (z + 1) / 2
+			local size = if depth &gt; 0.6 then 2 else 1
+
+			local item = dot.frame
+			item.Position = UDim2.fromScale(
+				0.5 + (dot.fromX + (x - dot.fromX) * form) * reach,
+				0.5 + (dot.fromY + (dot.y - dot.fromY) * form) * reach
+			)
+			item.Size = UDim2.fromOffset(size, size)
+			item.BackgroundColor3 = if dot.rank &lt; heat * 0.5 then Theme.Accent else Theme.Text
+			item.BackgroundTransparency = 1 - (0.12 + depth * 0.75) * form
+		end
+	end
+
+	applyMood(0)
+	if isStill() then
+		values.Form.Value = 1
+	else
+		tween("Form", 1, 1.4)
+	end
+
+	local connection = RunService.Heartbeat:Connect(function(delta: number)
+		pending += delta
+		if pending &lt; FRAME_TIME or not isShown() then
+			return
+		end
+		local step = math.min(pending, 0.1)
+		pending = 0
+
+		if isStill() then
+			-- one calm frame, repainted only when mood or theme changes
+			local key = mood .. Theme.ActivePreset
+			if key ~= stillKey then
+				stillKey = key
+				applyMood(0)
+				paint(0, 1)
+			end
+			return
+		end
+
+		stillKey = ""
+		values.Form.Value = math.max(values.Form.Value, 0.001)
+		clock += step
+		angle += step * values.Spin.Value
+		paint(values.Energy.Value, values.Form.Value)
+	end)
+
+	local orb = {Frame = frame}
+
+	function orb.SetMood(nextMood: Mood)
+		if nextMood == mood then
+			return
+		end
+		mood = nextMood
+		applyMood(if isStill() then 0 else 0.9)
+	end
+
+	function orb.Destroy()
+		connection:Disconnect()
+		for _, value in values do
+			value:Destroy()
+		end
+		frame:Destroy()
+	end
+
+	return orb
+end
+
+return Orb
+</ProtectedString>
+          <string name="ScriptGuid">{78F962B4-D804-5FCC-9109-812DE919B8AA}</string>
+          <BinaryString name="AttributesSerialize"></BinaryString>
+          <SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+          <bool name="DefinesCapabilities">false</bool>
+          <string name="Name">Orb</string>
+          <BinaryString name="SerializedOverrides"></BinaryString>
+          <int64 name="SourceAssetId">-1</int64>
+          <SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+        </Properties>
+      </Item>
       <Item class="ModuleScript" referent="RBX795B63620958577480CDEDA22C7587AB">
         <Properties>
           <Content name="LinkedSource">
@@ -1995,7 +2239,10 @@ return ReferenceLayout
           </Content>
           <ProtectedString name="Source">--!strict
 
+local TweenService = game:GetService("TweenService")
+
 local Root = script.Parent.Parent
+local Orb = require(Root.UI.Orb)
 local Theme = require(Root.UI.Theme)
 local Primitives = require(Root.UI.Primitives)
 local Layout = require(Root.UI.ReferenceLayout)
@@ -2013,12 +2260,63 @@ local function label(parent: Instance, value: string, size: number, order: numbe
 	return item
 end
 
+local TITLE_FONT = Font.new(
+	"rbxasset://fonts/families/Merriweather.json",
+	Enum.FontWeight.Regular,
+	Enum.FontStyle.Italic
+)
+
+local function motionOff(): boolean
+	return Theme.ReduceMotion == true or Theme.AnimationsEnabled == false
+end
+
+local typing: {[TextLabel]: Tween} = setmetatable({}, {__mode = "k"}) :: any
+
+-- typewriter w/o touching the layout: full text is set, graphemes are revealed
+local function typeIn(target: TextLabel, value: string)
+	local running = typing[target]
+	if running then
+		running:Cancel()
+		typing[target] = nil
+	end
+	target.Text = value
+	if motionOff() or value == "" then
+		target.MaxVisibleGraphemes = -1
+		return
+	end
+	local total = utf8.len(value) or #value
+	target.MaxVisibleGraphemes = 0
+	local info = TweenInfo.new(math.min(total * 0.018, 0.9), Enum.EasingStyle.Linear)
+	local tween = TweenService:Create(target, info, {MaxVisibleGraphemes = total})
+	typing[target] = tween
+	tween:Play()
+end
+
+local function fadeIn(parent: GuiObject)
+	if motionOff() then
+		return
+	end
+	local veil = Instance.new("Frame")
+	veil.Name = "Veil"
+	veil.BorderSizePixel = 0
+	veil.BackgroundColor3 = Theme.Background
+	veil.Size = UDim2.fromScale(1, 1)
+	veil.ZIndex = 50
+	veil.Parent = parent
+	local info = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local tween = TweenService:Create(veil, info, {BackgroundTransparency = 1})
+	tween.Completed:Once(function()
+		veil:Destroy()
+	end)
+	tween:Play()
+end
+
 function BridgeWindow.new(widget: DockWidgetPluginGui)
 	local window = Layout.Mount(widget)
 	local tabber = window.Tabber
 	local header = tabber.TabBar.ContentFrame
 	header.Text.Visible = false
-	local version = Primitives.Label(header, "RoGoal  v" .. Defaults.Version, 11, Theme.Text, true)
+	local version = Primitives.Label(header, "RoGoal  v" .. Defaults.Product.Version, 11, Theme.Text, true)
 	version.Position = UDim2.fromOffset(16, 0)
 	version.Size = UDim2.new(1, -64, 1, 0)
 	version.TextTruncate = Enum.TextTruncate.AtEnd
@@ -2046,12 +2344,29 @@ function BridgeWindow.new(widget: DockWidgetPluginGui)
 	Layout.Padding(content, 16, 16, 18, 18)
 	Layout.List(content, 10)
 
-	local title = label(content, "Connect to RoGoal", 17, 1, true)
-	local instructions = label(content, "Enter the six-digit code shown in the Windows app.", 12, 2)
-	local code = Primitives.Input(content, "Six-digit code", 124)
-	code.Size = UDim2.new(1, 0, 0, 36)
+	local stage = Instance.new("Frame")
+	stage.Name = "Stage"
+	stage.BackgroundTransparency = 1
+	stage.Size = UDim2.new(1, 0, 0, 96)
+	stage.LayoutOrder = 0
+	stage.Parent = content
+	local orb = Orb.new(stage, 96, function()
+		return widget.Enabled
+	end)
+
+	local title = label(content, "Let's connect.", 18, 1)
+	title.TextColor3 = Theme.Text
+	title.FontFace = TITLE_FONT
+	title.TextXAlignment = Enum.TextXAlignment.Center
+	local instructions = label(content, "Type the six digits shown in the Windows app.", 11, 2)
+	instructions.TextXAlignment = Enum.TextXAlignment.Center
+	local code = Primitives.Input(content, "six digits", 124)
+	code.Size = UDim2.new(1, 0, 0, 38)
 	code.LayoutOrder = 3
 	code.MultiLine = false
+	code.Font = Enum.Font.Code
+	code.TextSize = 18
+	code.TextXAlignment = Enum.TextXAlignment.Center
 
 	local connect = Primitives.Button(content, "Connect", 104, "Primary")
 	connect.Size = UDim2.new(1, 0, 0, 36)
@@ -2063,13 +2378,18 @@ function BridgeWindow.new(widget: DockWidgetPluginGui)
 	disconnect.Visible = false
 
 	local status = label(content, "", 11, 5)
+	status.TextXAlignment = Enum.TextXAlignment.Center
 	status.Visible = false
+
+	fadeIn(body)
+	typeIn(title, title.Text)
 
 	return setmetatable({
 		_window = window,
 		_title = title,
 		_instructions = instructions,
 		_status = status,
+		_orb = orb,
 		_busy = false,
 		_connected = false,
 		CodeBox = code,
@@ -2078,15 +2398,23 @@ function BridgeWindow.new(widget: DockWidgetPluginGui)
 	}, BridgeWindow)
 end
 
+function BridgeWindow:_refreshMood()
+	self._orb.SetMood(if self._busy then "busy" elseif self._connected then "linked" else "idle")
+end
+
 function BridgeWindow:SetBusy(busy: boolean)
 	self._busy = busy
-	self.ConnectButton.Text = if busy then "Connecting..." else "Connect"
+	self:_refreshMood()
+	self.ConnectButton.Text = if busy then "Reaching out..." else "Connect"
 	Primitives.SetButtonEnabled(self.ConnectButton, not busy)
 	self.CodeBox.TextEditable = not busy and not self._connected
 end
 
 function BridgeWindow:SetConnected(connected: boolean)
+	-- status updates call this often; only retype when the state flips
+	local changed = self._connected ~= connected
 	self._connected = connected
+	self:_refreshMood()
 	self.ConnectButton.Visible = not connected
 	self.DisconnectButton.Visible = connected
 	self.CodeBox.Visible = not connected
@@ -2094,9 +2422,12 @@ function BridgeWindow:SetConnected(connected: boolean)
 	if connected and self.CodeBox.Text ~= "" then
 		self.CodeBox.Text = ""
 	end
-	self._title.Text = if connected then "Studio connected" else "Connect to RoGoal"
-	self._instructions.Text = if connected then "Choose Game structure or Quick Apply in the Windows app."
-		else "Enter the six-digit code shown in the Windows app."
+	if changed then
+		typeIn(self._title, if connected then "You're in." else "Let's connect.")
+		typeIn(self._instructions, if connected
+			then "Game structure and Quick Apply are waiting in the Windows app."
+			else "Type the six digits shown in the Windows app.")
+	end
 end
 
 function BridgeWindow:SetStatus(message: string, isError: boolean?)
@@ -2109,7 +2440,9 @@ function BridgeWindow:SetStatus(message: string, isError: boolean?)
 		or string.find(lowered, "limit", 1, true)
 
 	self._status.Visible = message ~= "" and message ~= "Disconnected"
-	self._status.Text = message
+	if self._status.Text ~= message then
+		typeIn(self._status, message)
+	end
 	self._status.TextColor3 = if warning then Theme.Warning else Theme.TextMuted
 end
 
@@ -2118,6 +2451,7 @@ function BridgeWindow:GetWindow(): Frame
 end
 
 function BridgeWindow:Destroy()
+	self._orb.Destroy()
 	self._window:Destroy()
 end
 
@@ -4986,7 +5320,7 @@ function StudioBridge:_sendNextBatch()
 	for id, nextPart in self._commandReceipts do table.insert(receipts, {id = id, next = nextPart}) end
 	-- Empty exchanges are authenticated heartbeats, independent of keyboard input.
 	local data = self:_request("/v2/exchange", {sequence = sequence, ops = ops, receipts = receipts,
-		projectExport = true, organizationImport = true, pluginVersion = Defaults.Version}, self._token)
+		projectExport = true, organizationImport = true, pluginVersion = Defaults.Product.Version}, self._token)
 	if sessionId ~= self._sessionId or not self._connected then return end
 	if data.receivedSequence ~= sequence then error("The server did not acknowledge the expected batch.") end
 	self._sequence = sequence
@@ -5329,7 +5663,7 @@ function StudioBridge:Connect(pairingCode: string): (boolean, string)
 			protocolVersion = Defaults.ProtocolVersion,
 			projectExport = true,
 			organizationImport = true,
-			pluginVersion = Defaults.Version,
+			pluginVersion = Defaults.Product.Version,
 			studioRunId = self._studioRunId,
 			placeKey = getPlaceKey(),
 			placeName = game.Name,
@@ -6344,13 +6678,13 @@ function BridgeController:_connect()
 
 	local pairingCode = string.gsub(window.CodeBox.Text, "%s", "")
 	if not pairingCode:match("^%d%d%d%d%d%d$") then
-		window:SetStatus("Enter the six-digit pairing code from Windows.", true)
+		window:SetStatus("I need all six digits from the Windows app.", true)
 		return
 	end
 
 	self._busy = true
 	window:SetBusy(true)
-	window:SetStatus("Pairing with desktop...")
+	window:SetStatus("Reaching for the desktop...")
 
 	task.spawn(function()
 		local ran, connected, result = xpcall(function()
@@ -6368,7 +6702,7 @@ function BridgeController:_connect()
 		local success = ran and connected == true
 		window:SetConnected(success or service:IsConnected())
 		if success then
-			window:SetStatus("Connected. Synchronizing the Explorer...")
+			window:SetStatus("Connected. Reading your Explorer now...")
 		else
 			local errorMessage = messageText(if ran then result else connected)
 			window:SetStatus("Connection failed: " .. errorMessage)
@@ -6875,6 +7209,14 @@ function SettingsService.new(pluginObject: Plugin, defaults: {[string]: any}): S
 	end)
 
 	local data = if ok and typeof(saved) == "table" then deepCopy(saved) else {}
+	-- schema 3: "Studio" was the stored default, so move it to Void once
+	if typeof(data.Version) == "number" and data.Version &lt; 3 then
+		local appearance = data.Appearance
+		if typeof(appearance) == "table" and appearance.Theme == "Studio" then
+			appearance.Theme = "Void"
+		end
+		data.Version = 3
+	end
 	mergeDefaults(data, defaults)
 
 	return setmetatable({
@@ -7227,14 +7569,14 @@ function ThemeService:Initialize()
 		return
 	end
 	local preset = self._settings:Get("Appearance.Theme")
-	theme.ApplyPreset(if typeof(preset) == "string" then preset else "Studio")
+	theme.ApplyPreset(if typeof(preset) == "string" then preset else "Void")
 	theme.ReduceMotion = self._settings:Get("Appearance.ReduceMotion") == true
 	theme.AnimationsEnabled = self._settings:Get("Appearance.Animations") ~= false
 end
 
 function ThemeService:GetActivePreset(): string
 	local theme = self._theme
-	return if theme then theme.GetActivePreset() else "Studio"
+	return if theme then theme.GetActivePreset() else "Void"
 end
 
 function ThemeService:GetPresetNames(): {string}
@@ -7251,7 +7593,7 @@ end
 function ThemeService:SetPreset(name: string, root: Instance?): string
 	local theme = self._theme
 	if not theme then
-		return "Studio"
+		return "Void"
 	end
 
 	self:_stopRainbow()
@@ -7412,9 +7754,9 @@ return Logger
           <ProtectedString name="Source">--!strict
 
 local Defaults = {
-	Version = 2,
+	Version = 3, -- settings schema
 	Appearance = {
-		Theme = "Studio",
+		Theme = "Void",
 		ReduceMotion = false,
 		Animations = true,
 		Density = "Comfortable",
@@ -7426,7 +7768,7 @@ local Defaults = {
 	},
 	Product = {
 		Name = "RoGoal",
-		Version = "0.6.4",
+		Version = "0.7.0",
 	},
 	Advanced = {
 		DebugLogging = false,
@@ -7507,4 +7849,4 @@ return table.freeze({
   <SharedStrings>
     <SharedString md5="yuZpQdnvvUBOTYh1jqZ2cA=="></SharedString>
   </SharedStrings>
-</roblox>
+</roblox>
